@@ -32,6 +32,9 @@ jobs:
       # compiled from source.
       - uses: Swatinem/rust-cache@v2.9.3
 
+      - name: Run Rust test suite (default build)
+        run: cargo test --locked --workspace
+
       - name: Run Rust test suite (with the live eBPF loader)
         run: cargo test --locked --workspace --features ebpf-sensor/live-ebpf
 
@@ -58,13 +61,15 @@ jobs:
           python -m h4l train /tmp/windows.json --model-dir /tmp/model
           python -m h4l live-sensor /samples/honeypot.ndjson \
             --protected-cidr 10.0.5.0/24 --model /tmp/model/model.joblib \
-            --include-below-threshold --format wazuh --output /out/ml-alerts.ndjson
+            --include-below-threshold --format wazuh --output /out/ml-scores.ndjson
           SCRIPT
 
-      - name: Verify alerts
+      - name: Check that the eBPF sample raises a finding
         run: |
-          for file in demo_output/ebpf-alerts.ndjson demo_output/ml-alerts.ndjson; do
-            jq -es 'length > 0 and all(.integration == "h4l")' "$file" > /dev/null \
-              || { echo "::error::$file is empty or has malformed alerts"; exit 1; }
-            echo "$file: $(wc -l < "$file") alerts"
-          done
+          jq -es 'all(.integration == "h4l") and any(.kind == "finding")' demo_output/ebpf-alerts.ndjson
+
+      # The sample logs are too small to train a model that flags anything, so
+      # this only checks that the ML pipeline runs and scores every window.
+      - name: Check that the ML pipeline scores windows
+        run: |
+          jq -es 'length > 0 and all(.kind == "ml_alert" and (.score | type) == "number")' demo_output/ml-scores.ndjson
