@@ -1,5 +1,5 @@
 [Unit]
-Description=Honeypot AI real-time Wazuh alert stream
+Description=H4L real-time Wazuh alert stream
 After=network-online.target
 Wants=network-online.target
 
@@ -7,16 +7,16 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=/opt/nsf_research
 Environment=PYTHONPATH=/opt/nsf_research/src
-ExecStart=/usr/bin/python3 -m honeypot_ai wazuh-stream \
+ExecStart=/usr/bin/python3 -m h4l wazuh-stream \
   /var/log/tpot/source.ndjson \
   --source tpot \
-  --output /var/log/honeypot-ai/alerts.ndjson \
-  --state-file /var/lib/honeypot-ai/wazuh-stream.state.json \
+  --output /var/log/h4l/alerts.ndjson \
+  --state-file /var/lib/h4l/wazuh-stream.state.json \
   --poll-seconds 2
 Restart=always
 RestartSec=5
-User=honeypot-ai
-Group=honeypot-ai
+User=h4l
+Group=h4l
 
 [Install]
 WantedBy=multi-user.target

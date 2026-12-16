@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from honeypot_ai.cli import main
-from honeypot_ai.realtime import splunk_stream_once, stream_once
+from h4l.cli import main
+from h4l.realtime import splunk_stream_once, stream_once
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +43,7 @@ class RealtimeIngestTests(unittest.TestCase):
         self.assertEqual(repeated.alert_events, 0)
         self.assertEqual(next_batch.raw_lines, 1)
         self.assertTrue(lines)
-        self.assertTrue(all(line["integration"] == "honeypot-ai" for line in lines))
+        self.assertTrue(all(line["integration"] == "h4l" for line in lines))
 
     def test_stream_once_ignores_partial_trailing_line_until_complete(self) -> None:
         first = (ROOT / "sample_logs" / "honeypot.ndjson").read_text(encoding="utf-8").splitlines()[0]
@@ -70,7 +70,7 @@ class RealtimeIngestTests(unittest.TestCase):
             output = Path(tmp) / "alerts-out.ndjson"
             preview = Path(tmp) / "index.html"
             source.write_text(
-                '{"timestamp":"2026-06-23T18:30:00+00:00","integration":"honeypot-ai","kind":"ml_alert","rule_name":"honeypot_ai_ml_alert_high","severity":"high"}\n',
+                '{"timestamp":"2026-06-23T18:30:00+00:00","integration":"h4l","kind":"ml_alert","rule_name":"h4l_ml_alert_high","severity":"high"}\n',
                 encoding="utf-8",
             )
 
@@ -132,7 +132,7 @@ class SplunkStreamTests(unittest.TestCase):
         self.assertEqual(repeated.hec_events, 0)
         self.assertEqual(next_batch.raw_lines, 1)
         self.assertTrue(lines)
-        self.assertTrue(all(line["source"] == "honeypot-ai" for line in lines))
+        self.assertTrue(all(line["source"] == "h4l" for line in lines))
         self.assertTrue(all(line["sourcetype"].startswith("honeypot:analysis") for line in lines))
 
     def test_splunk_stream_once_pushes_to_hec_when_configured(self) -> None:
@@ -145,7 +145,7 @@ class SplunkStreamTests(unittest.TestCase):
             source.write_text(first + "\n", encoding="utf-8")
 
             with patch(
-                "honeypot_ai.realtime.send_to_splunk_hec",
+                "h4l.realtime.send_to_splunk_hec",
                 side_effect=lambda url, token, events, **kwargs: len(list(events)),
             ) as mock_send:
                 result = splunk_stream_once(

@@ -9,9 +9,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from honeypot_ai.cli import main
-from honeypot_ai.endpoint import build_endpoint_windows, write_windows
-from honeypot_ai.parsers import parse_file
+from h4l.cli import main
+from h4l.endpoint import build_endpoint_windows, write_windows
+from h4l.parsers import parse_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +51,7 @@ class CliTests(unittest.TestCase):
         lines = stdout.getvalue().splitlines()
         self.assertTrue(lines)
         first = json.loads(lines[0])
-        self.assertEqual(first["integration"], "honeypot-ai")
+        self.assertEqual(first["integration"], "h4l")
         self.assertIn(first["kind"], {"event", "finding", "actor", "ioc", "session"})
 
     def test_dataset_subcommand_supports_ebpf_source(self) -> None:
@@ -112,7 +112,7 @@ class CliTests(unittest.TestCase):
                 ).encode("utf-8")
 
         with TemporaryDirectory() as tmp:
-            with patch("honeypot_ai.misp.urllib.request.urlopen", return_value=FakeResponse()):
+            with patch("h4l.misp.urllib.request.urlopen", return_value=FakeResponse()):
                 stderr = io.StringIO()
                 with contextlib.redirect_stderr(stderr):
                     status = main(

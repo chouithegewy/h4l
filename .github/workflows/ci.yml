@@ -50,7 +50,7 @@ jobs:
           mkdir -p demo_output
           podman run --rm --privileged -v $(pwd)/demo_output:/out ebpf-demo \
             bash -c "falco -r /etc/falco/falco_rules.yaml -E sample-events execve | \
-            python3 -m honeypot_ai live-sensor --format wazuh \
+            python3 -m h4l live-sensor --format wazuh \
             --model data/models/current/model.joblib --output /out/alerts.ndjson"
 
       - name: Verify alerts produced

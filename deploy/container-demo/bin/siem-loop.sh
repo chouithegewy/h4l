@@ -10,7 +10,7 @@ mkdir -p "$(dirname "$RAW_LOG")" "$(dirname "$ALERT_LOG")" "$(dirname "$STATE_FI
 touch "$RAW_LOG" "$ALERT_LOG"
 
 echo "SIEM loop tailing $RAW_LOG into $ALERT_LOG"
-exec python -m honeypot_ai wazuh-stream "$RAW_LOG" \
+exec python -m h4l wazuh-stream "$RAW_LOG" \
   --output "$ALERT_LOG" \
   --state-file "$STATE_FILE" \
   --poll-seconds "$POLL_SECONDS"

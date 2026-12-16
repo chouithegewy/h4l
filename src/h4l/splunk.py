@@ -6,16 +6,16 @@ import urllib.request
 from datetime import datetime
 from typing import Any, Iterable
 
-from honeypot_ai.report import AnalysisReport, report_to_dict
+from h4l.report import AnalysisReport, report_to_dict
 
 
 def report_to_splunk_hec_events(
     report: AnalysisReport,
     *,
     index: str | None = None,
-    source: str = "honeypot-ai",
+    source: str = "h4l",
     sourcetype: str = "honeypot:analysis",
-    host: str = "honeypot-ai",
+    host: str = "h4l",
 ) -> list[dict[str, Any]]:
     payload = report_to_dict(report)
     envelopes: list[dict[str, Any]] = []

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, Mapping
 
-from honeypot_ai.endpoint import FEATURE_NAMES, EndpointWindow, feature_vector, window_to_record
+from h4l.endpoint import FEATURE_NAMES, EndpointWindow, feature_vector, window_to_record
 
 
 LEGACY_MODEL_KIND = "river-half-space-trees"

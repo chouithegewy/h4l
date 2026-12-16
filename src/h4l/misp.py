@@ -7,8 +7,8 @@ from urllib.parse import urlparse
 import urllib.error
 import urllib.request
 
-from honeypot_ai.exports import report_to_misp_attributes
-from honeypot_ai.report import AnalysisReport
+from h4l.exports import report_to_misp_attributes
+from h4l.report import AnalysisReport
 
 
 DEFAULT_MISP_TYPES = ("ip-src", "ip-dst", "domain", "url", "md5", "sha1", "sha256")

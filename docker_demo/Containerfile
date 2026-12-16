@@ -10,11 +10,11 @@ COPY . /app
 RUN apt-get update && apt-get install -y linux-headers-$(uname -r) \
     cargo build -p ebpf-sensor --features live-ebpf --release
 # Install Python package in editable mode
-RUN pip3 install -e src/honeypot_ai
+RUN pip3 install -e src/h4l
 # Final runtime image (lighter)
 FROM ubuntu:22.04
 RUN apt-get update && apt-get install -y python3 python3-pip curl && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /app /app
 WORKDIR /app
 ENV PYTHONPATH=/app/src
-CMD ["bash", "-c", "falco -r /etc/falco/falco_rules.yaml -E sample-events execve | python3 -m honeypot_ai live-sensor --format wazuh --model data/models/current/model.joblib --output /tmp/alerts.ndjson"]
+CMD ["bash", "-c", "falco -r /etc/falco/falco_rules.yaml -E sample-events execve | python3 -m h4l live-sensor --format wazuh --model data/models/current/model.joblib --output /tmp/alerts.ndjson"]

@@ -4,9 +4,9 @@ from datetime import datetime, timezone
 import unittest
 from pathlib import Path
 
-from honeypot_ai.models import Event
-from honeypot_ai.parsers import parse_file
-from honeypot_ai.report import analyze_events, report_to_markdown
+from h4l.models import Event
+from h4l.parsers import parse_file
+from h4l.report import analyze_events, report_to_markdown
 
 
 ROOT = Path(__file__).resolve().parents[1]

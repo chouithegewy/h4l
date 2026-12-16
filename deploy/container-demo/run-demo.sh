@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Run the five-minute Honeypot AI Podman demo.
+Run the five-minute H4L Podman demo.
 
 This starts the SIEM loop, ML loop, dashboard renderer, static dashboard,
 Cowrie honeypot, and reverse proxy, then launches the attacker container.
@@ -109,7 +109,7 @@ dashboard_url="http://localhost:${dashboard_port}"
 services=(siem ml dashboard-renderer dashboard cowrie reverse-proxy)
 base=("${compose[@]}" --env-file "$env_file" -f "$compose_file")
 
-echo "Honeypot AI demo"
+echo "H4L demo"
 echo "Repo: $repo_root"
 echo "Dashboard: $dashboard_url"
 echo

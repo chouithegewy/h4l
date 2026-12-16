@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from honeypot_ai.cli import main
-from honeypot_ai.llm import LLMClient, LLMConfig
+from h4l.cli import main
+from h4l.llm import LLMClient, LLMConfig
 
 
 class LLMTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class LLMTests(unittest.TestCase):
         self.assertEqual(config.timeout, 30)
 
     @patch("urllib.request.urlopen")
-    @patch("honeypot_ai.llm.LLMClient._detect_api_type")
+    @patch("h4l.llm.LLMClient._detect_api_type")
     def test_client_list_models(self, mock_detect: MagicMock, mock_urlopen: MagicMock) -> None:
         mock_response = MagicMock()
         mock_response.read.return_value = json.dumps({
@@ -50,7 +50,7 @@ class LLMTests(unittest.TestCase):
         self.assertEqual(models[0]["id"], "model-1")
 
     @patch("urllib.request.urlopen")
-    @patch("honeypot_ai.llm.LLMClient._detect_api_type")
+    @patch("h4l.llm.LLMClient._detect_api_type")
     def test_client_summarize_events(self, mock_detect: MagicMock, mock_urlopen: MagicMock) -> None:
         mock_models_resp = MagicMock()
         mock_models_resp.__enter__.return_value.read.return_value = json.dumps({
@@ -100,8 +100,8 @@ class LLMTests(unittest.TestCase):
         )
         self.assertEqual(client.list_models(), [])
 
-    @patch("honeypot_ai.llm.LLMClient.summarize_events")
-    @patch("honeypot_ai.llm.LLMClient.is_enabled")
+    @patch("h4l.llm.LLMClient.summarize_events")
+    @patch("h4l.llm.LLMClient.is_enabled")
     def test_cli_llm_summarize(self, mock_is_enabled: MagicMock, mock_summarize: MagicMock) -> None:
         mock_is_enabled.return_value = True
         mock_summarize.return_value = "LLM Threat Summary content"
@@ -122,8 +122,8 @@ class LLMTests(unittest.TestCase):
             self.assertEqual(output_file.read_text().strip(), "LLM Threat Summary content")
             mock_summarize.assert_called_once()
 
-    @patch("honeypot_ai.llm.LLMClient.summarize_events")
-    @patch("honeypot_ai.llm.LLMClient.is_enabled")
+    @patch("h4l.llm.LLMClient.summarize_events")
+    @patch("h4l.llm.LLMClient.is_enabled")
     def test_cli_analyze_wires_llm(self, mock_is_enabled: MagicMock, mock_summarize: MagicMock) -> None:
         mock_is_enabled.return_value = True
         mock_summarize.return_value = "Mocked LLM threat report details"

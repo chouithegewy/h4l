@@ -11,7 +11,7 @@ import os
 from typing import Any, Iterable, Mapping
 
 
-DEFAULT_DASHBOARD_SPEC = Path("deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json")
+DEFAULT_DASHBOARD_SPEC = Path("deploy/wazuh/dashboard/h4l-dashboard-spec.json")
 RECENT_EVENT_LIMIT = 200
 
 
@@ -56,7 +56,7 @@ _LLM_THREAD_ACTIVE = False
 def get_live_llm_summary(events: Iterable[Mapping[str, Any]]) -> str:
     global _LLM_SUMMARY_CACHE, _LLM_LAST_RUN, _LLM_THREAD_ACTIVE
 
-    from honeypot_ai.llm import LLMClient, LLMConfig
+    from h4l.llm import LLMClient, LLMConfig
     import dotenv
     dotenv.load_dotenv()
     config = LLMConfig()
@@ -129,10 +129,10 @@ def render_dashboard_preview(
     events = list(events)
     model = build_preview_model(events)
     llm_summary = get_live_llm_summary(events)
-    title = str(spec.get("name") or "Honeypot AI Single Pane")
-    purpose = str(spec.get("purpose") or "Local preview of Honeypot AI events before SIEM deployment.")
+    title = str(spec.get("name") or "H4L Single Pane")
+    purpose = str(spec.get("purpose") or "Local preview of H4L events before SIEM deployment.")
     data_view = str(spec.get("data_view") or "wazuh-alerts-*")
-    base_filter = str(spec.get("base_filter") or 'data.integration: "honeypot-ai"')
+    base_filter = str(spec.get("base_filter") or 'data.integration: "h4l"')
     refresh_meta = f'  <meta http-equiv="refresh" content="{int(refresh_seconds)}">\n' if refresh_seconds > 0 else ""
     refresh_note = f" Browser refresh interval: {int(refresh_seconds)} seconds." if refresh_seconds > 0 else ""
 
@@ -347,7 +347,7 @@ def render_dashboard_preview(
       <div>
         {_panel("Alert Volume Over Time", _bars(model["timeline"], "teal"))}
         {_panel("Alerts By Pipeline", _bars(model["kind_counts"], "blue"))}
-        {_panel("Recent Honeypot AI Events", _recent_table(model["recent_events"]))}
+        {_panel("Recent H4L Events", _recent_table(model["recent_events"]))}
       </div>
       <div>
         {_panel("Event Filters", _event_filters())}
@@ -359,7 +359,7 @@ def render_dashboard_preview(
     </section>
     {_event_payload_script(model["recent_events"])}
     <footer>
-      This preview renders Wazuh-format Honeypot AI events locally. It does not prove that the target SIEM accepted saved objects or rules.{_html(refresh_note)}
+      This preview renders Wazuh-format H4L events locally. It does not prove that the target SIEM accepted saved objects or rules.{_html(refresh_note)}
     </footer>
   </main>
 </body>
@@ -389,7 +389,7 @@ def write_dashboard_preview(
 
 
 def build_preview_model(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
-    normalized = [_normalize_event(event) for event in events if _is_honeypot_ai_event(event)]
+    normalized = [_normalize_event(event) for event in events if _is_h4l_event(event)]
     timeline = Counter(_minute_bucket(event["timestamp"]) for event in normalized)
     kind_counts = Counter(event["kind"] or "unknown" for event in normalized)
     ebpf_event_types = Counter(
@@ -487,12 +487,12 @@ def _normalize_event(event: Mapping[str, Any]) -> dict[str, Any]:
     return normalized
 
 
-def _is_honeypot_ai_event(event: Mapping[str, Any]) -> bool:
-    return (_string_field(event, "data.integration") or _string_field(event, "integration")) == "honeypot-ai"
+def _is_h4l_event(event: Mapping[str, Any]) -> bool:
+    return (_string_field(event, "data.integration") or _string_field(event, "integration")) == "h4l"
 
 
 def _is_misp_match(event: Mapping[str, Any]) -> bool:
-    return "honeypot_ai_misp" in event["rule_name"] or "honeypot_ai_misp" in event["rule_groups"]
+    return "h4l_misp" in event["rule_name"] or "h4l_misp" in event["rule_groups"]
 
 
 def _confidence(event: Mapping[str, Any]) -> str:
@@ -804,7 +804,7 @@ def _dashboard_script() -> str:
       <h3>${escapeHtml(eventName(event))}</h3>
       <div class="detail-pills">
         <span class="detail-pill">${escapeHtml(event.kind || "unknown kind")}</span>
-        <span class="detail-pill">${escapeHtml(event.event_source || "honeypot-ai")}</span>
+        <span class="detail-pill">${escapeHtml(event.event_source || "h4l")}</span>
         <span class="detail-pill">${escapeHtml(confidence || "unknown confidence")}</span>
       </div>
       ${renderFieldGrid(event)}

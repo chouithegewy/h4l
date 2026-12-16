@@ -1,20 +1,20 @@
-# Honeypot AI Wazuh Dashboard
+# H4L Wazuh Dashboard
 
 This directory contains a starter single-pane dashboard for Wazuh Dashboard /
 OpenSearch Dashboards.
 
 ## Files
 
-- `honeypot-ai-overview.ndjson`: importable saved-object bundle.
-- `honeypot-ai-dashboard-spec.json`: readable dashboard contract for review,
+- `h4l-overview.ndjson`: importable saved-object bundle.
+- `h4l-dashboard-spec.json`: readable dashboard contract for review,
   tests, and future regeneration.
 
 ## What It Shows
 
-The dashboard is scoped to Honeypot AI events in Wazuh alerts:
+The dashboard is scoped to H4L events in Wazuh alerts:
 
 ```text
-data.integration: "honeypot-ai" or integration: "honeypot-ai"
+data.integration: "h4l" or integration: "h4l"
 ```
 
 Panels included:
@@ -33,10 +33,10 @@ interval so it reflects new Wazuh alerts as the SIEM indexes them.
 
 1. Install the Wazuh localfile collector and manager rules from
    `deploy/wazuh`.
-2. Confirm Honeypot AI alerts are present in the Wazuh alerts index.
+2. Confirm H4L alerts are present in the Wazuh alerts index.
 3. In Wazuh Dashboard / OpenSearch Dashboards, import
-   `honeypot-ai-overview.ndjson` from the saved objects management page.
-4. Open the `Honeypot AI Single Pane` dashboard.
+   `h4l-overview.ndjson` from the saved objects management page.
+4. Open the `H4L Single Pane` dashboard.
 
 The bundle includes an index-pattern object for `wazuh-alerts-*`. If the target
 Wazuh deployment already has a different data-view ID for the same index
@@ -68,7 +68,7 @@ The generated files are ignored by git:
 For custom Wazuh-format events:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai wazuh-preview \
+PYTHONPATH=src python3 -m h4l wazuh-preview \
   /path/to/alerts.ndjson \
   --output build/wazuh-preview/index.html
 ```
@@ -93,8 +93,8 @@ and the browser refreshes every 5 seconds.
 
 No dashboard data usually means one of these is true:
 
-- the Wazuh agent is not reading `/var/log/honeypot-ai/alerts.ndjson`
-- the Honeypot AI JSON was not emitted with `--format wazuh`
+- the Wazuh agent is not reading `/var/log/h4l/alerts.ndjson`
+- the H4L JSON was not emitted with `--format wazuh`
 - custom Wazuh rules were not loaded on the manager
 - MISP CDB lists were not generated or copied to the manager
 - eBPF events are present as raw logs but not exported through the Wazuh format

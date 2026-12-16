@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Iterable, Mapping
 
-from honeypot_ai.endpoint import EndpointWindow, window_to_record
-from honeypot_ai.ml import MLAlert, alert_to_record
+from h4l.endpoint import EndpointWindow, window_to_record
+from h4l.ml import MLAlert, alert_to_record
 
 
 def init_ml_db(db_path: str | Path) -> None:

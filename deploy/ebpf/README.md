@@ -7,7 +7,7 @@ writes normalized events to an append-only stream file:
 ~/nsf_research_ebpf/output/ebpf-live-stream.ndjson
 ```
 
-Install on the sensor host after copying the current `honeypot-ebpf` binary,
+Install on the sensor host after copying the current `h4l-ebpf` binary,
 `ebpf-sensor-ebpf` object, and `config/ebpf-sensor.toml` into
 `~/nsf_research_ebpf`:
 
@@ -15,14 +15,14 @@ Install on the sensor host after copying the current `honeypot-ebpf` binary,
 sudo deploy/ebpf/install-systemd.sh "$USER"
 ```
 
-The unit is templated as `honeypot-ebpf@<sensor-user>.service`. It runs as root
+The unit is templated as `h4l-ebpf@<sensor-user>.service`. It runs as root
 because live BPF loading usually requires root or equivalent BPF capabilities,
 but it uses `/home/<sensor-user>/nsf_research_ebpf` for artifacts and output.
 
 Status and logs:
 
 ```bash
-sudo systemctl status "honeypot-ebpf@$USER.service"
-sudo journalctl -u "honeypot-ebpf@$USER.service" -f
+sudo systemctl status "h4l-ebpf@$USER.service"
+sudo journalctl -u "h4l-ebpf@$USER.service" -f
 tail -f ~/nsf_research_ebpf/output/ebpf-live-stream.ndjson
 ```

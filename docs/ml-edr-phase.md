@@ -82,7 +82,7 @@ test slices each contain one benign window and no malicious windows.
 Temporal evaluation smoke task:
 
 ```bash
-pixi run python -m honeypot_ai evaluate \
+pixi run python -m h4l evaluate \
   data/ml/sample-windows.json \
   --format markdown
 ```
@@ -114,18 +114,18 @@ are too few endpoint windows to learn a meaningful anomaly distribution.
 Sample DuckDB persistence validation:
 
 ```bash
-pixi run python -m honeypot_ai dataset \
+pixi run python -m h4l dataset \
   sample_logs/honeypot.ndjson \
   --protected-cidr 10.0.5.0/24 \
   --output /tmp/ml-edr-sample-windows.json \
   --db /tmp/ml-edr-validation.duckdb
 
-pixi run python -m honeypot_ai train \
+pixi run python -m h4l train \
   /tmp/ml-edr-sample-windows.json \
   --model-dir /tmp/ml-edr-sample-model \
   --db /tmp/ml-edr-validation.duckdb
 
-pixi run python -m honeypot_ai score \
+pixi run python -m h4l score \
   /tmp/ml-edr-sample-windows.json \
   --model /tmp/ml-edr-sample-model/model.joblib \
   --include-below-threshold \
@@ -142,17 +142,17 @@ Resulting DuckDB row counts:
 Fresh T-Pot subset validation:
 
 ```bash
-pixi run python -m honeypot_ai dataset \
+pixi run python -m h4l dataset \
   --source tpot \
   --protected-cidr 10.0.5.0/24 \
   --output /tmp/tpot-windows-validate.json \
   data/tpot_logs_2
 
-pixi run python -m honeypot_ai train \
+pixi run python -m h4l train \
   /tmp/tpot-windows-validate.json \
   --model-dir /tmp/tpot-model-improved
 
-pixi run python -m honeypot_ai score \
+pixi run python -m h4l score \
   /tmp/tpot-windows-validate.json \
   --model /tmp/tpot-model-improved/model.joblib \
   --output /tmp/tpot-alerts-improved.json
@@ -181,7 +181,7 @@ Results:
 Fresh T-Pot temporal evaluation:
 
 ```bash
-pixi run python -m honeypot_ai evaluate \
+pixi run python -m h4l evaluate \
   /tmp/tpot-windows-validate.json \
   --format json \
   --output /tmp/tpot-evaluate-v3.json
@@ -217,11 +217,11 @@ Existing saved T-Pot artifacts:
 Improved full-artifact validation using `data/ml/tpot-windows.json`:
 
 ```bash
-pixi run python -m honeypot_ai train \
+pixi run python -m h4l train \
   data/ml/tpot-windows.json \
   --model-dir /tmp/tpot-full-model-improved
 
-pixi run python -m honeypot_ai score \
+pixi run python -m h4l score \
   data/ml/tpot-windows.json \
   --model /tmp/tpot-full-model-improved/model.joblib \
   --output /tmp/tpot-full-alerts-improved.json
@@ -245,7 +245,7 @@ Results:
 Improved full-artifact temporal evaluation:
 
 ```bash
-pixi run python -m honeypot_ai evaluate \
+pixi run python -m h4l evaluate \
   data/ml/tpot-windows.json \
   --format json \
   --output /tmp/tpot-full-evaluate-v3.json
@@ -278,7 +278,7 @@ to a lower threshold on a validation set.
 Train/calibration/test threshold tuning:
 
 ```bash
-pixi run python -m honeypot_ai tune \
+pixi run python -m h4l tune \
   data/ml/tpot-windows.json \
   --format json \
   --output /tmp/tpot-full-tune-v1.json
@@ -381,12 +381,12 @@ stored labels as ground truth.
 > re-measured before being cited.
 
 ```bash
-pixi run python -m honeypot_ai evaluate \
+pixi run python -m h4l evaluate \
   data/ml/tpot-windows.json \
   --format json \
   --output /tmp/tpot-evaluate-all.json
 
-pixi run python -m honeypot_ai evaluate \
+pixi run python -m h4l evaluate \
   data/ml/tpot-windows.json \
   --exclude-rule-features \
   --format json \

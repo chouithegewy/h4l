@@ -1,4 +1,4 @@
-from honeypot_ai.cli import main
+from h4l.cli import main
 
 
 if __name__ == "__main__":

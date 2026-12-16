@@ -36,4 +36,4 @@ RUN pip install --no-cache-dir \
         scikit-learn \
     && chmod +x /app/deploy/container-demo/bin/*
 
-CMD ["python", "-m", "honeypot_ai", "--help"]
+CMD ["python", "-m", "h4l", "--help"]

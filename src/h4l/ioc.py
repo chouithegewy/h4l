@@ -6,7 +6,7 @@ from collections import OrderedDict
 from typing import Iterable
 from urllib.parse import urlparse
 
-from honeypot_ai.models import Event, IOC
+from h4l.models import Event, IOC
 
 
 URL_RE = re.compile(r"https?://[^\s'\"<>`]+", re.IGNORECASE)

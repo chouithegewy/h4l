@@ -5,8 +5,8 @@ from collections import OrderedDict, defaultdict
 from datetime import datetime, timezone
 from typing import Iterable
 
-from honeypot_ai.mitre import map_event
-from honeypot_ai.models import ActorProfile, Event, RiskFinding
+from h4l.mitre import map_event
+from h4l.models import ActorProfile, Event, RiskFinding
 
 
 DOCUMENTATION_NETS = tuple(

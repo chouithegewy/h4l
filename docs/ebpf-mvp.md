@@ -6,16 +6,16 @@ Last updated: 2026-06-23
 
 Implemented now:
 
-- Rust workspace crates for normalized eBPF events and the `honeypot-ebpf` CLI.
-- `honeypot-ebpf check` for host readiness hints: BTF, ring-buffer hint, and BPF privilege note.
-- `honeypot-ebpf capture --dry-run` for a machine-readable probe/readiness plan.
+- Rust workspace crates for normalized eBPF events and the `h4l-ebpf` CLI.
+- `h4l-ebpf check` for host readiness hints: BTF, ring-buffer hint, and BPF privilege note.
+- `h4l-ebpf capture --dry-run` for a machine-readable probe/readiness plan.
 - Optional `live-ebpf` userspace loader feature that loads an Aya probe object,
   attaches MVP probes, drains the `EVENTS` ring buffer, decodes fixed wire
   records, and writes batch NDJSON, per-event streaming NDJSON, or DuckDB
   output.
 - Standalone Aya eBPF probe crate with tracepoint/kprobe entrypoints for process, network, file, and privilege event families.
 - Fixed-size kernel/userspace wire record decoder with redaction and watched-prefix filtering.
-- `honeypot-ebpf import` and replay-style `run --input` for normalized eBPF NDJSON.
+- `h4l-ebpf import` and replay-style `run --input` for normalized eBPF NDJSON.
 - DuckDB `ebpf_events` storage for raw process/file/network/privilege events.
 - Python parser support for `--source ebpf` and automatic schema detection.
 - eBPF-backed endpoint-window features and weak labels for guarded baseline learning.
@@ -36,16 +36,16 @@ Build and run the userspace tool:
 
 ```bash
 cargo build -p ebpf-sensor
-target/debug/honeypot-ebpf check --config config/ebpf-sensor.toml
-target/debug/honeypot-ebpf capture --config config/ebpf-sensor.toml --dry-run
-target/debug/honeypot-ebpf import sample_logs/ebpf-events.ndjson --db /tmp/honeypot-ebpf.duckdb
+target/debug/h4l-ebpf check --config config/ebpf-sensor.toml
+target/debug/h4l-ebpf capture --config config/ebpf-sensor.toml --dry-run
+target/debug/h4l-ebpf import sample_logs/ebpf-events.ndjson --db /tmp/h4l-ebpf.duckdb
 ```
 
 Build the live userspace loader and kernel probe object on a Linux host with nightly Rust:
 
 ```bash
 bash scripts/build-ebpf-sensor.sh
-sudo target/release/honeypot-ebpf capture \
+sudo target/release/h4l-ebpf capture \
   --config config/ebpf-sensor.toml \
   --probe-object crates/ebpf-sensor-ebpf/target/bpfel-unknown-none/release/ebpf-sensor-ebpf \
   --duration-seconds 60 \
@@ -56,7 +56,7 @@ For strict live SIEM ingestion, use `--stream-output`. This opens the file in
 append mode and flushes each decoded event as it arrives from the ring buffer:
 
 ```bash
-sudo target/release/honeypot-ebpf capture \
+sudo target/release/h4l-ebpf capture \
   --config config/ebpf-sensor.toml \
   --probe-object crates/ebpf-sensor-ebpf/target/bpfel-unknown-none/release/ebpf-sensor-ebpf \
   --duration-seconds 60 \
@@ -66,18 +66,18 @@ sudo target/release/honeypot-ebpf capture \
 That stream can be tailed by the Wazuh integration:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai wazuh-stream \
+PYTHONPATH=src python3 -m h4l wazuh-stream \
   logs/raw/ebpf-live-stream.ndjson \
   --source ebpf \
-  --output /var/log/honeypot-ai/alerts.ndjson \
-  --state-file /var/lib/honeypot-ai/ebpf-wazuh-stream.state.json \
+  --output /var/log/h4l/alerts.ndjson \
+  --state-file /var/lib/h4l/ebpf-wazuh-stream.state.json \
   --poll-seconds 1
 ```
 
 Build endpoint windows from the same fixture:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai dataset --source ebpf \
+PYTHONPATH=src python3 -m h4l dataset --source ebpf \
   --protected-cidr 10.0.5.0/24 sample_logs/ebpf-events.ndjson
 ```
 
@@ -98,8 +98,8 @@ bash scripts/build-ebpf-sensor.sh
 ssh "$TPOT_USER@$TPOT_HOST" \
   'mkdir -p ~/nsf_research_ebpf/bin ~/nsf_research_ebpf/bpf ~/nsf_research_ebpf/config ~/nsf_research_ebpf/output ~/nsf_research_ebpf/logs'
 
-rsync -az target/release/honeypot-ebpf \
-  "$TPOT_USER@$TPOT_HOST:~/nsf_research_ebpf/bin/honeypot-ebpf"
+rsync -az target/release/h4l-ebpf \
+  "$TPOT_USER@$TPOT_HOST:~/nsf_research_ebpf/bin/h4l-ebpf"
 rsync -az crates/ebpf-sensor-ebpf/target/bpfel-unknown-none/release/ebpf-sensor-ebpf \
   "$TPOT_USER@$TPOT_HOST:~/nsf_research_ebpf/bpf/ebpf-sensor-ebpf"
 rsync -az config/ebpf-sensor.toml \
@@ -110,8 +110,8 @@ Remote non-root validation:
 
 ```bash
 ssh "$TPOT_USER@$TPOT_HOST" 'cd ~/nsf_research_ebpf && \
-  ./bin/honeypot-ebpf check --config config/ebpf-sensor.toml && \
-  ./bin/honeypot-ebpf capture --config config/ebpf-sensor.toml \
+  ./bin/h4l-ebpf check --config config/ebpf-sensor.toml && \
+  ./bin/h4l-ebpf capture --config config/ebpf-sensor.toml \
     --probe-object bpf/ebpf-sensor-ebpf \
     --duration-seconds 1 \
     --output output/dry-run.ndjson \
@@ -123,7 +123,7 @@ server reports `unprivileged_bpf_disabled=2`:
 
 ```bash
 ssh -t "$TPOT_USER@$TPOT_HOST" 'cd ~/nsf_research_ebpf && \
-  sudo ./bin/honeypot-ebpf capture \
+  sudo ./bin/h4l-ebpf capture \
     --config config/ebpf-sensor.toml \
     --probe-object bpf/ebpf-sensor-ebpf \
     --duration-seconds 30 \

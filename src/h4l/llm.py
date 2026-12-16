@@ -140,7 +140,7 @@ class LLMClient:
                 ],
                 "temperature": 0.3,
                 "max_tokens": self.config.max_tokens,
-                "chat_id": self.config.chat_id or f"honeypot-ai-{uuid.uuid4().hex}",
+                "chat_id": self.config.chat_id or f"h4l-{uuid.uuid4().hex}",
             }
 
         completions_url, _ = self._get_paths()

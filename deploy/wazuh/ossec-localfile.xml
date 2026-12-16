@@ -1,7 +1,7 @@
 <ossec_config>
   <localfile>
-    <location>/var/log/honeypot-ai/alerts.ndjson</location>
+    <location>/var/log/h4l/alerts.ndjson</location>
     <log_format>json</log_format>
-    <label key="integration">honeypot-ai</label>
+    <label key="integration">h4l</label>
   </localfile>
 </ossec_config>

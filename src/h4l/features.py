@@ -4,8 +4,8 @@ from collections import OrderedDict
 from datetime import datetime
 from typing import Iterable
 
-from honeypot_ai.mitre import DOWNLOAD_TOKENS, PERSISTENCE_TOKENS, REVERSE_SHELL_TOKENS, SCANNER_TOKENS
-from honeypot_ai.models import Event, SessionFeatures
+from h4l.mitre import DOWNLOAD_TOKENS, PERSISTENCE_TOKENS, REVERSE_SHELL_TOKENS, SCANNER_TOKENS
+from h4l.models import Event, SessionFeatures
 
 
 def aggregate_sessions(events: Iterable[Event]) -> list[SessionFeatures]:

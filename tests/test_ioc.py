@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from honeypot_ai.ioc import extract_iocs
-from honeypot_ai.models import Event
+from h4l.ioc import extract_iocs
+from h4l.models import Event
 
 
 class IOCTests(unittest.TestCase):

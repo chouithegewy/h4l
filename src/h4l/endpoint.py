@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, Mapping, Protocol
 
-from honeypot_ai.mitre import DOWNLOAD_TOKENS, PERSISTENCE_TOKENS, REVERSE_SHELL_TOKENS, SCANNER_TOKENS
-from honeypot_ai.models import Event
+from h4l.mitre import DOWNLOAD_TOKENS, PERSISTENCE_TOKENS, REVERSE_SHELL_TOKENS, SCANNER_TOKENS
+from h4l.models import Event
 
 
 FEATURE_NAMES = (

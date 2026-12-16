@@ -10,9 +10,9 @@ import time
 import unittest
 from unittest.mock import patch
 
-import honeypot_ai.wazuh_preview as wazuh_preview
-from honeypot_ai.cli import main
-from honeypot_ai.wazuh_preview import build_preview_model, render_dashboard_preview, write_dashboard_preview
+import h4l.wazuh_preview as wazuh_preview
+from h4l.cli import main
+from h4l.wazuh_preview import build_preview_model, render_dashboard_preview, write_dashboard_preview
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,17 +37,17 @@ class WazuhPreviewTests(unittest.TestCase):
         events = [
             {
                 "timestamp": "2026-06-23T18:30:00+00:00",
-                "integration": "honeypot-ai",
+                "integration": "h4l",
                 "kind": "finding",
-                "rule_name": "honeypot_ai_misp_ip_match",
+                "rule_name": "h4l_misp_ip_match",
                 "severity": "high",
                 "src_ip": "8.8.8.8",
             },
             {
                 "timestamp": "2026-06-23T18:31:00+00:00",
-                "rule": {"level": 8, "groups": ["honeypot_ai", "honeypot_ai_misp"]},
+                "rule": {"level": 8, "groups": ["h4l", "h4l_misp"]},
                 "data": {
-                    "integration": "honeypot-ai",
+                    "integration": "h4l",
                     "kind": "ebpf_event",
                     "event_type": "network_connect",
                     "dest_ip": "203.0.113.9",
@@ -73,7 +73,7 @@ class WazuhPreviewTests(unittest.TestCase):
         events = [
             {
                 "timestamp": "2026-06-23T18:31:00+00:00",
-                "integration": "honeypot-ai",
+                "integration": "h4l",
                 "kind": "ebpf_event",
                 "event_type": "network_connect",
                 "dest_ip": "203.0.113.9",
@@ -86,9 +86,9 @@ class WazuhPreviewTests(unittest.TestCase):
             },
             {
                 "timestamp": "2026-06-23T18:30:00+00:00",
-                "integration": "honeypot-ai",
+                "integration": "h4l",
                 "kind": "ml_alert",
-                "rule_name": "honeypot_ai_ml_alert_high",
+                "rule_name": "h4l_ml_alert_high",
                 "severity": "high",
                 "endpoint": "10.0.5.20",
                 "session_key": "cowrie-demo",
@@ -113,7 +113,7 @@ class WazuhPreviewTests(unittest.TestCase):
                 [
                     {
                         "timestamp": "2026-06-23T18:30:00+00:00",
-                        "integration": "honeypot-ai",
+                        "integration": "h4l",
                         "kind": "ml_alert",
                         "rule_name": "<script>alert(1)</script>",
                         "severity": "high",
@@ -136,7 +136,7 @@ class WazuhPreviewTests(unittest.TestCase):
                 [
                     {
                         "timestamp": "2026-06-23T18:31:00+00:00",
-                        "integration": "honeypot-ai",
+                        "integration": "h4l",
                         "kind": "ebpf_event",
                         "event_type": "network_connect",
                         "dest_ip": "203.0.113.9",
@@ -167,9 +167,9 @@ class WazuhPreviewTests(unittest.TestCase):
                 json.dumps(
                     {
                         "timestamp": "2026-06-23T18:30:00+00:00",
-                        "integration": "honeypot-ai",
+                        "integration": "h4l",
                         "kind": "ml_alert",
-                        "rule_name": "honeypot_ai_ml_alert_high",
+                        "rule_name": "h4l_ml_alert_high",
                         "severity": "high",
                         "ml_score": 0.95,
                     }
@@ -182,7 +182,7 @@ class WazuhPreviewTests(unittest.TestCase):
 
             self.assertEqual(summary["events"], 1)
             self.assertEqual(summary["high_confidence"], 1)
-            self.assertIn("Honeypot AI Single Pane", output.read_text(encoding="utf-8"))
+            self.assertIn("H4L Single Pane", output.read_text(encoding="utf-8"))
 
     def test_write_dashboard_preview_skips_timer_only_llm_rebuild(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -192,9 +192,9 @@ class WazuhPreviewTests(unittest.TestCase):
                 json.dumps(
                     {
                         "timestamp": "2026-06-23T18:30:00+00:00",
-                        "integration": "honeypot-ai",
+                        "integration": "h4l",
                         "kind": "ml_alert",
-                        "rule_name": "honeypot_ai_ml_alert_high",
+                        "rule_name": "h4l_ml_alert_high",
                         "severity": "high",
                     }
                 )
@@ -211,7 +211,7 @@ class WazuhPreviewTests(unittest.TestCase):
             wazuh_preview._LAST_PREVIEW_STATE["llm_summary_cache"] = "cached LLM summary"
             before_mtime = output.stat().st_mtime_ns
 
-            with patch("honeypot_ai.wazuh_preview.load_wazuh_events", side_effect=AssertionError("unexpected preview reload")):
+            with patch("h4l.wazuh_preview.load_wazuh_events", side_effect=AssertionError("unexpected preview reload")):
                 repeated = write_dashboard_preview([alerts], output)
 
             self.assertEqual(repeated, summary)
@@ -225,9 +225,9 @@ class WazuhPreviewTests(unittest.TestCase):
                 json.dumps(
                     {
                         "timestamp": "2026-06-23T18:30:00+00:00",
-                        "integration": "honeypot-ai",
+                        "integration": "h4l",
                         "kind": "ml_alert",
-                        "rule_name": "honeypot_ai_ml_alert_high",
+                        "rule_name": "h4l_ml_alert_high",
                         "severity": "high",
                     }
                 )
@@ -241,7 +241,7 @@ class WazuhPreviewTests(unittest.TestCase):
             repeated = write_dashboard_preview([alerts], output)
 
             self.assertEqual(repeated, summary)
-            self.assertIn("Honeypot AI Single Pane", output.read_text(encoding="utf-8"))
+            self.assertIn("H4L Single Pane", output.read_text(encoding="utf-8"))
             self.assertNotIn("stale transient dashboard", output.read_text(encoding="utf-8"))
 
     def test_live_llm_summary_times_out_stale_worker(self) -> None:
@@ -263,9 +263,9 @@ class WazuhPreviewTests(unittest.TestCase):
                 [
                     {
                         "timestamp": "2026-06-23T18:30:00+00:00",
-                        "integration": "honeypot-ai",
+                        "integration": "h4l",
                         "kind": "ml_alert",
-                        "rule_name": "honeypot_ai_ml_alert_high",
+                        "rule_name": "h4l_ml_alert_high",
                     }
                 ]
             )
@@ -278,7 +278,7 @@ class WazuhPreviewTests(unittest.TestCase):
             alerts = Path(tmp) / "alerts.ndjson"
             output = Path(tmp) / "preview.html"
             alerts.write_text(
-                '{"timestamp":"2026-06-23T18:30:00+00:00","integration":"honeypot-ai","kind":"ebpf_event","event_type":"exec"}\n',
+                '{"timestamp":"2026-06-23T18:30:00+00:00","integration":"h4l","kind":"ebpf_event","event_type":"exec"}\n',
                 encoding="utf-8",
             )
             stderr = io.StringIO()
@@ -302,7 +302,7 @@ class WazuhPreviewTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue((Path(tmp) / "alerts.ndjson").exists())
             html = (Path(tmp) / "index.html").read_text(encoding="utf-8")
-            self.assertIn("Honeypot AI Single Pane", html)
+            self.assertIn("H4L Single Pane", html)
             self.assertIn("eBPF Event Mix", html)
             self.assertIn("Local Wazuh preview page", result.stdout)
 
