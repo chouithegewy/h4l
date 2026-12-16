@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from collections import Counter
+import contextlib
 from datetime import datetime
+import hashlib
 from html import escape
 import json
 from pathlib import Path
+import shutil
 import threading
 import time
 import os
@@ -48,32 +51,67 @@ def load_wazuh_events(paths: Iterable[str | Path]) -> list[dict[str, Any]]:
 
 
 _LLM_LOCK = threading.Lock()
+_LLM_RETRY_SECONDS = 30.0
 _LLM_SUMMARY_CACHE: str | None = None
 _LLM_LAST_RUN: float = 0.0
-_LLM_THREAD_ACTIVE = False
+_LLM_THREAD: threading.Thread | None = None
+_LLM_THREAD_ACTIVE = False  # The dashboard is still waiting for _LLM_THREAD.
+_LLM_THREAD_STARTED_AT: float = 0.0
+_LLM_SUMMARIZED_EVENTS: list[dict[str, Any]] | None = None  # What _LLM_SUMMARY_CACHE covers.
+_LLM_PENDING = False  # The dashboard shows events that have no summary yet.
+
+# What write_dashboard_preview last wrote, so it can skip unchanged input.
+_LAST_PREVIEW_STATE: dict[str, Any] = {
+    "file_states": {},
+    "llm_summary_cache": None,
+    "output_state": None,
+}
+
+
+def _llm_request_due() -> bool:
+    """Whether events still need a summary and a request may start now."""
+    running = _LLM_THREAD_ACTIVE or (_LLM_THREAD is not None and _LLM_THREAD.is_alive())
+    return _LLM_PENDING and not running and time.time() - _LLM_LAST_RUN >= _LLM_RETRY_SECONDS
+
+
+def _expire_stale_llm_worker() -> None:
+    """Stop waiting for a request that outlasts LLM_DASHBOARD_TIMEOUT.
+
+    The request itself runs until LLM_TIMEOUT, and a late answer is still shown.
+    """
+    global _LLM_SUMMARY_CACHE, _LLM_LAST_RUN, _LLM_THREAD_ACTIVE
+
+    from h4l.llm import LLMConfig
+
+    try:
+        timeout = max(1, int(os.getenv("LLM_DASHBOARD_TIMEOUT", "")))
+    except ValueError:
+        timeout = LLMConfig().timeout
+    with _LLM_LOCK:
+        if _LLM_THREAD_ACTIVE and time.time() - _LLM_THREAD_STARTED_AT > timeout:
+            if _LLM_SUMMARIZED_EVENTS is None:  # Otherwise the last good summary stays up.
+                _LLM_SUMMARY_CACHE = f"AI Analyst request exceeded {timeout} seconds."
+            _LLM_LAST_RUN = time.time()
+            _LLM_THREAD_ACTIVE = False
 
 
 def get_live_llm_summary(events: Iterable[Mapping[str, Any]]) -> str:
-    global _LLM_SUMMARY_CACHE, _LLM_LAST_RUN, _LLM_THREAD_ACTIVE
+    global _LLM_PENDING, _LLM_THREAD, _LLM_THREAD_ACTIVE, _LLM_THREAD_STARTED_AT
 
     from h4l.llm import LLMClient, LLMConfig
-    import dotenv
-    dotenv.load_dotenv()
+
+    try:
+        import dotenv
+        dotenv.load_dotenv()
+    except ImportError:
+        pass
     config = LLMConfig()
     config.bearer_token = os.getenv("LLM_API_KEY", config.bearer_token)
     client = LLMClient(config=config)
-    if not client.is_enabled():
-        return ""
-
-
-    now = time.time()
-    if _LLM_SUMMARY_CACHE is not None and (now - _LLM_LAST_RUN) < 30.0:
-        return _LLM_SUMMARY_CACHE
-
-    if _LLM_THREAD_ACTIVE:
-        return _LLM_SUMMARY_CACHE or "AI Analyst is currently analyzing live telemetry..."
-
     event_list = list(events)
+    _LLM_PENDING = False
+    if not client.is_enabled():
+        return "AI Analyst is disabled. Set LLM_ENABLED=true and point LLM_ENDPOINT at a local or private server."
     if not event_list:
         return "No events received to analyze."
 
@@ -98,26 +136,31 @@ def get_live_llm_summary(events: Iterable[Mapping[str, Any]]) -> str:
         }
         cleaned_events.append(item)
 
-    def _run_llm_request():
-        global _LLM_SUMMARY_CACHE, _LLM_LAST_RUN, _LLM_THREAD_ACTIVE
-        with _LLM_LOCK:
+    _expire_stale_llm_worker()
+    _LLM_PENDING = cleaned_events != _LLM_SUMMARIZED_EVENTS
+    if _llm_request_due():
+
+        def _run_llm_request() -> None:
+            global _LLM_SUMMARY_CACHE, _LLM_LAST_RUN, _LLM_THREAD_ACTIVE, _LLM_SUMMARIZED_EVENTS
+            answer = ""
             try:
-                summary = client.summarize_events(cleaned_events)
-                if summary:
-                    _LLM_SUMMARY_CACHE = summary
-                    _LLM_LAST_RUN = time.time()
+                answer = client.summarize_events(cleaned_events)
+                summary = answer or "AI Analyst did not return a summary."
             except Exception as exc:
-                _LLM_SUMMARY_CACHE = f"AI Analyst failed: {exc}"
-                _LLM_LAST_RUN = time.time()
+                summary = f"AI Analyst failed: {exc}"
                 print(f"LLM request failed: {exc}")
-            finally:
+            with _LLM_LOCK:
+                _LLM_SUMMARIZED_EVENTS = cleaned_events if answer else None
+                _LLM_SUMMARY_CACHE = summary
+                _LLM_LAST_RUN = time.time()
                 _LLM_THREAD_ACTIVE = False
 
-    _LLM_THREAD_ACTIVE = True
-    thread = threading.Thread(target=_run_llm_request, daemon=True)
-    thread.start()
+        _LLM_THREAD_STARTED_AT = time.time()
+        _LLM_THREAD_ACTIVE = True
+        _LLM_THREAD = threading.Thread(target=_run_llm_request, daemon=True)
+        _LLM_THREAD.start()
 
-    return _LLM_SUMMARY_CACHE or "AI Analyst is reviewing live telemetry (this may take up to 20 seconds)..."
+    return _LLM_SUMMARY_CACHE or "AI Analyst is reviewing live telemetry..."
 
 
 def render_dashboard_preview(
@@ -133,7 +176,8 @@ def render_dashboard_preview(
     purpose = str(spec.get("purpose") or "Local preview of H4L events before SIEM deployment.")
     data_view = str(spec.get("data_view") or "wazuh-alerts-*")
     base_filter = str(spec.get("base_filter") or 'data.integration: "h4l"')
-    refresh_meta = f'  <meta http-equiv="refresh" content="{int(refresh_seconds)}">\n' if refresh_seconds > 0 else ""
+    content_key = _digest([title, purpose, data_view, base_filter, llm_summary, model])
+    refresh_attr = f' data-refresh-seconds="{int(refresh_seconds)}"' if refresh_seconds > 0 else ""
     refresh_note = f" Browser refresh interval: {int(refresh_seconds)} seconds." if refresh_seconds > 0 else ""
 
     return f"""<!doctype html>
@@ -141,7 +185,7 @@ def render_dashboard_preview(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-{refresh_meta}  <title>{_html(title)}</title>
+  <title>{_html(title)}</title>
   <style>
     :root {{
       color-scheme: light;
@@ -325,7 +369,7 @@ def render_dashboard_preview(
     }}
   </style>
 </head>
-<body>
+<body data-content-key="{content_key}"{refresh_attr}>
   <header>
     <h1>{_html(title)}</h1>
     <p>{_html(purpose)}</p>
@@ -373,19 +417,72 @@ def write_dashboard_preview(
     spec_path: str | Path = DEFAULT_DASHBOARD_SPEC,
     refresh_seconds: int = 0,
 ) -> dict[str, int]:
-    events = load_wazuh_events(event_paths)
+    global _LAST_PREVIEW_STATE
+
+    paths = [Path(path) for path in event_paths]
+    output = Path(output_path)
+    inputs = (paths, output, Path(spec_path), refresh_seconds)
+    file_states = {path: _file_state(path) for path in (*paths, Path(spec_path))}
+    if _LLM_THREAD_ACTIVE:
+        _expire_stale_llm_worker()
+    # Read before rendering, so an answer that lands mid-render triggers another render.
+    llm_summary_cache = _LLM_SUMMARY_CACHE
+    last = _LAST_PREVIEW_STATE
+    if (
+        last["output_state"] is not None
+        and last["output_state"] == _file_state(output)
+        and last["inputs"] == inputs
+        and last["file_states"] == file_states
+        and last["llm_summary_cache"] == llm_summary_cache
+        and not _llm_request_due()
+    ):
+        return dict(last["result"])
+
+    events = load_wazuh_events(paths)
     spec = load_dashboard_spec(spec_path)
     html = render_dashboard_preview(events, spec, refresh_seconds=refresh_seconds)
-    output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(html, encoding="utf-8")
+    _write_page(output, html)
     model = build_preview_model(events)
-    return {
+    result = {
         "events": int(model["total_events"]),
         "high_confidence": int(model["high_confidence"]),
         "misp_matches": int(model["misp_matches"]),
         "ebpf_events": int(model["ebpf_events"]),
     }
+    _LAST_PREVIEW_STATE = {
+        "inputs": inputs,
+        "file_states": file_states,
+        "llm_summary_cache": llm_summary_cache,
+        "output_state": _file_state(output),
+        "result": result,
+    }
+    return dict(result)
+
+
+def _write_page(output: Path, html: str) -> None:
+    """Swap the page in one step where possible, so a browser never loads half of it."""
+    page = output.resolve()  # A symlinked output stays a symlink.
+    partial = page.with_name(f".{page.name}.tmp")
+    # Logs can hold text that UTF-8 cannot encode, so write "?" instead of failing.
+    try:
+        partial.write_text(html, encoding="utf-8", errors="replace")
+        if page.exists():
+            shutil.copymode(page, partial)
+        partial.replace(page)
+    except OSError:
+        # The directory may be read-only, or the output a device or a single mounted file.
+        with contextlib.suppress(OSError):
+            partial.unlink()
+        output.write_text(html, encoding="utf-8", errors="replace")
+
+
+def _file_state(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
 
 
 def build_preview_model(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
@@ -554,8 +651,6 @@ def _metric(label: str, value: object) -> str:
 
 
 def _ai_summary_panel(summary: str) -> str:
-    if not summary:
-        return ""
     return f'''
     <section id="ai-summary-panel" class="panel" style="margin-bottom: 22px; position: relative; overflow: hidden; border: 1px solid rgba(15, 118, 110, 0.3); box-shadow: 0 4px 15px -3px rgba(15, 118, 110, 0.1);">
       <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--teal), #06b6d4, var(--teal));"></div>
@@ -627,7 +722,7 @@ def _detail_shell() -> str:
 def _recent_table(events: Iterable[Mapping[str, Any]]) -> str:
     event_list = list(events)
     rows = []
-    for index, event in enumerate(event_list):
+    for index, (event, event_key) in enumerate(zip(event_list, _event_keys(event_list))):
         severity = _confidence(event)
         endpoint = event["endpoint"]
         search_text = " ".join(
@@ -656,6 +751,7 @@ def _recent_table(events: Iterable[Mapping[str, Any]]) -> str:
         ).lower()
         rows.append(
             f'<tr class="event-row" tabindex="0" data-event-index="{index}" '
+            f'data-event-key="{event_key}" '
             f'data-kind="{_html(event["kind"] or "unknown")}" '
             f'data-confidence="{_html(severity)}" '
             f'data-search="{_html(search_text)}" '
@@ -680,6 +776,28 @@ def _recent_table(events: Iterable[Mapping[str, Any]]) -> str:
     )
 
 
+def _digest(value: Any) -> str:
+    """Identify content, so the page can tell what changed between refreshes."""
+    return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def _event_keys(events: Iterable[Mapping[str, Any]]) -> list[str]:
+    """Name each row, so the page can find the same event again after a refresh."""
+    seen: Counter[str] = Counter()
+    keys = []
+    for event in events:
+        raw = event["raw_event"]
+        # The ML loop rewrites its alerts on every pass, with new ids, times and scores.
+        window = [
+            _string_field(raw, f"data.{field}") or _string_field(raw, field)
+            for field in ("endpoint", "role", "window_start", "window_end")
+        ]
+        digest = _digest(window if event["kind"] == "ml_alert" and all(window) else raw)
+        seen[digest] += 1
+        keys.append(f"{digest}-{seen[digest]}")
+    return keys
+
+
 def _event_payload_script(events: Iterable[Mapping[str, Any]]) -> str:
     payload = json.dumps(list(events), sort_keys=True, default=str)
     payload = payload.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
@@ -692,8 +810,9 @@ def _event_payload_script(events: Iterable[Mapping[str, Any]]) -> str:
 def _dashboard_script() -> str:
     return r"""
 (() => {
-  const rows = Array.from(document.querySelectorAll(".event-row"));
-  const eventData = document.getElementById("event-data");
+  const refreshSeconds = Number(document.body.dataset.refreshSeconds || 0);
+  const requestTimeoutMs = 10000;
+  const viewKey = `h4l-dashboard:${location.pathname}`;
   const detailPanel = document.getElementById("event-detail-panel");
   const countEl = document.getElementById("filtered-count");
   const renderedCountEl = document.getElementById("rendered-count");
@@ -705,12 +824,61 @@ def _dashboard_script() -> str:
     confidence: document.getElementById("filter-confidence"),
     search: document.getElementById("filter-search"),
   };
+  const emptyDetail = detailPanel?.innerHTML || "";
+  let rows = [];
   let events = [];
+  let selectedKey = "";
+  let shownKey = "";
+  let shownJson = "";
+  let lastInputAt = 0;
 
-  try {
-    events = JSON.parse(eventData?.textContent || "[]");
-  } catch (_err) {
-    events = [];
+  function saveView(extra = {}) {
+    const view = { selectedKey, ...extra };
+    Object.entries(filters).forEach(([name, control]) => {
+      if (control) view[name] = control.type === "checkbox" ? control.checked : control.value;
+    });
+    try {
+      sessionStorage.setItem(viewKey, JSON.stringify(view));
+    } catch (_err) {
+      // Storage is unavailable, so the view lasts until the page is reloaded.
+    }
+  }
+
+  function restoreView() {
+    let view = {};
+    try {
+      view = JSON.parse(sessionStorage.getItem(viewKey)) || {};
+    } catch (_err) {
+      // Start with the default view.
+    }
+    selectedKey = view.selectedKey || "";
+    Object.entries(filters).forEach(([name, control]) => {
+      if (!control || !(name in view)) return;
+      if (control.type === "checkbox") control.checked = view[name];
+      else control.value = view[name];
+    });
+    loadEvents();
+    // The rest is only there after reloadPage().
+    const rawJson = detailPanel?.querySelector(".raw-json");
+    if (rawJson && view.detailScroll) rawJson.scrollTop = view.detailScroll;
+    if (view.focusId) document.getElementById(view.focusId)?.focus({ preventScroll: true });
+    else focusRow(view.focusKey);
+    saveView();
+  }
+
+  // For when the page cannot be updated in place. restoreView() then picks up where the reader was.
+  function reloadPage() {
+    const focused = document.activeElement;
+    saveView({
+      focusId: focused?.id,
+      focusKey: focused?.dataset.eventKey,
+      detailScroll: detailPanel?.querySelector(".raw-json")?.scrollTop,
+    });
+    location.reload();
+  }
+
+  function focusRow(key) {
+    rows.find((row) => row.dataset.eventKey === key)?.focus({ preventScroll: true });
   }
 
   function escapeHtml(value) {
@@ -794,12 +962,22 @@ def _dashboard_script() -> str:
     return `<h3>Related Event Window</h3><div class="related-list">${selectedItem}${relatedItems}</div>`;
   }
 
-  function renderEvent(index) {
+  function renderEvent(row) {
+    const index = Number(row.dataset.eventIndex);
     const event = events[index];
     if (!event || !detailPanel) return;
-    rows.forEach((row) => row.classList.toggle("selected", Number(row.dataset.eventIndex) === index));
-    const confidence = event.severity || event.severity_hint || "";
+    rows.forEach((other) => other.classList.toggle("selected", other === row));
     const rawJson = JSON.stringify(event.raw_event || event, null, 2);
+    const sameEvent = row.dataset.eventKey === shownKey;
+    if (sameEvent && rawJson === shownJson) {
+      // Only its related events can have changed. Leave the rest of the panel to the reader.
+      detailPanel.querySelector(".related-window").innerHTML = renderRelated(event, index);
+      return;
+    }
+    const scrollTop = sameEvent ? detailPanel.querySelector(".raw-json").scrollTop : 0;
+    shownKey = row.dataset.eventKey;
+    shownJson = rawJson;
+    const confidence = event.severity || event.severity_hint || "";
     detailPanel.innerHTML = `
       <h3>${escapeHtml(eventName(event))}</h3>
       <div class="detail-pills">
@@ -808,31 +986,111 @@ def _dashboard_script() -> str:
         <span class="detail-pill">${escapeHtml(confidence || "unknown confidence")}</span>
       </div>
       ${renderFieldGrid(event)}
-      ${renderRelated(event, index)}
+      <div class="related-window">${renderRelated(event, index)}</div>
       <h3>Raw Alert JSON</h3>
       <pre class="raw-json">${escapeHtml(rawJson)}</pre>
     `;
+    detailPanel.querySelector(".raw-json").scrollTop = scrollTop;
   }
 
-  rows.forEach((row) => {
-    const index = Number(row.dataset.eventIndex);
-    row.addEventListener("click", () => renderEvent(index));
-    row.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        renderEvent(index);
-      }
-    });
+  function selectEvent(row) {
+    selectedKey = row.dataset.eventKey;
+    saveView();
+    renderEvent(row);
+  }
+
+  function loadEvents() {
+    rows = Array.from(document.querySelectorAll(".event-row"));
+    try {
+      events = JSON.parse(document.getElementById("event-data")?.textContent || "[]");
+    } catch (_err) {
+      events = [];
+    }
+    applyEventFilters();
+    const selected = rows.find((row) => row.dataset.eventKey === selectedKey);
+    // A selected event stays open after newer events push it out of the table.
+    if (!selected && shownKey && shownKey === selectedKey) return;
+    if (rows.length) {
+      renderEvent(selected || rows[0]);
+    } else if (detailPanel) {
+      detailPanel.innerHTML = emptyDetail;
+      shownKey = "";
+    }
+  }
+
+  async function refreshDashboardInBackground() {
+    // Browsers block fetch() on file:// pages, so reload those, but not while someone is typing.
+    if (location.protocol === "file:") {
+      if (Date.now() - lastInputAt < 2000) scheduleRefresh();
+      else reloadPage();
+      return;
+    }
+    try {
+      const response = await fetch(location.href, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      if (response.ok) updateDashboard(new DOMParser().parseFromString(await response.text(), "text/html"));
+    } catch (err) {
+      console.warn("Dashboard refresh failed, will retry:", err);
+    }
+    scheduleRefresh();
+  }
+
+  // The filter and detail panels stay in place, so a refresh never interrupts typing or reading.
+  function refreshableParts(page) {
+    return Array.from(page.querySelectorAll("header, main > .metrics, section.panel")).filter(
+      (part) => !part.querySelector("#filter-search, #event-detail-panel")
+    );
+  }
+
+  function updateDashboard(next) {
+    const nextData = next.getElementById("event-data");
+    if (!nextData || next.body.dataset.contentKey === document.body.dataset.contentKey) return;
+    const parts = refreshableParts(document);
+    const nextParts = refreshableParts(next);
+    if (parts.length !== nextParts.length) {
+      reloadPage(); // The page layout itself changed, for example after an upgrade.
+      return;
+    }
+    const focusedKey = document.activeElement?.dataset.eventKey;
+    parts.forEach((part, index) => part.replaceWith(nextParts[index]));
+    document.getElementById("event-data").textContent = nextData.textContent;
+    document.body.dataset.contentKey = next.body.dataset.contentKey;
+    loadEvents();
+    if (focusedKey) focusRow(focusedKey);
+  }
+
+  function scheduleRefresh() {
+    if (refreshSeconds > 0) setTimeout(refreshDashboardInBackground, refreshSeconds * 1000);
+  }
+
+  // Listen on the document, because a refresh replaces the rows.
+  document.addEventListener("click", (event) => {
+    const row = event.target.closest(".event-row");
+    if (row) selectEvent(row);
+  });
+  document.addEventListener("keydown", (event) => {
+    const row = event.target.closest(".event-row");
+    if (row && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      selectEvent(row);
+    }
   });
 
+  function onFilterChange() {
+    lastInputAt = Date.now();
+    saveView();
+    applyEventFilters();
+  }
   Object.values(filters).forEach((control) => {
     if (!control) return;
-    control.addEventListener("input", applyEventFilters);
-    control.addEventListener("change", applyEventFilters);
+    control.addEventListener("input", onFilterChange);
+    control.addEventListener("change", onFilterChange);
   });
 
-  applyEventFilters();
-  if (rows.length) renderEvent(Number(rows[0].dataset.eventIndex));
+  restoreView();
+  scheduleRefresh();
 })();
 """
 
