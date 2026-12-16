@@ -39,6 +39,7 @@ Full commands and numbers: [docs/ml-edr-phase.md](docs/ml-edr-phase.md) and [doc
 
 H4L was built at California State University, Los Angeles by **Nicholas Lee**, **Agustin Liscano** and **David Nunes-Childs**.
 
+- **Nicholas Lee** led the team and proposed the original project idea.
 - **Agustin Liscano** deployed the T-Pot honeypot on Google Cloud and collected the attack data.
 - **David Nunes-Childs** built the log normalization and SIEM pipeline, the machine-learning detection framework, the Rust eBPF host sensor, the pipeline that feeds alerts to the local LLM, and the dashboard.
 
