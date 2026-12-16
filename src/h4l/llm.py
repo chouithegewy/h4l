@@ -57,8 +57,7 @@ class LLMClient:
         self.api_type = "open_webui"  # "chat_completions", "open_webui", "ollama"
 
     def is_enabled(self) -> bool:
-        return self.config.enabled
-
+        return self.config.enabled and _is_local_or_private_endpoint(self.config.endpoint)
 
     def list_models(self) -> list[dict[str, Any]]:
         """Return the list of models available on the server."""

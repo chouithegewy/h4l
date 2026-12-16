@@ -72,7 +72,7 @@ class LLMTests(unittest.TestCase):
             mock_completions_resp
         ]
 
-        client = LLMClient(LLMConfig(bearer_token="key", enabled=True))
+        client = LLMClient(LLMConfig(bearer_token="key", model="", enabled=True))
         summary = client.summarize_events([{"event": "test"}])
         self.assertEqual(summary, "This is a summary of the activity.")
 

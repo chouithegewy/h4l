@@ -6,12 +6,15 @@ import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+import threading
 import time
+from typing import Callable, Iterator
 import unittest
 from unittest.mock import patch
 
 import h4l.wazuh_preview as wazuh_preview
 from h4l.cli import main
+from h4l.llm import LLMClient
 from h4l.wazuh_preview import build_preview_model, render_dashboard_preview, write_dashboard_preview
 
 
@@ -32,6 +35,9 @@ class WazuhPreviewTests(unittest.TestCase):
         wazuh_preview._LLM_LAST_RUN = 0.0
         wazuh_preview._LLM_THREAD_ACTIVE = False
         wazuh_preview._LLM_THREAD_STARTED_AT = 0.0
+        wazuh_preview._LLM_THREAD = None
+        wazuh_preview._LLM_SUMMARIZED_EVENTS = None
+        wazuh_preview._LLM_PENDING = False
 
     def test_preview_model_counts_wazuh_shapes(self) -> None:
         events = [
@@ -272,6 +278,121 @@ class WazuhPreviewTests(unittest.TestCase):
 
         self.assertIn("AI Analyst request exceeded 1 seconds", summary)
         self.assertFalse(wazuh_preview._LLM_THREAD_ACTIVE)
+
+    def test_llm_summary_catches_up_with_events_that_arrived_mid_request(self) -> None:
+        release = threading.Event()
+        requests: list[list[str]] = []
+
+        def summarize(_client: object, events: list[dict[str, str]]) -> str:
+            requests.append([event["rule_name"] for event in events])
+            release.wait(5)
+            return f"summary {len(requests)}"
+
+        with self._live_dashboard(summarize) as (alerts, refresh):
+            self._append_alert(alerts, "first")
+            refresh()
+            self._append_alert(alerts, "second")
+            refresh()
+            release.set()
+            self._finish_llm_request()
+            self.assertIn("summary 1", refresh())
+            self.assertEqual(requests, [["first"]])
+
+            wazuh_preview._LLM_LAST_RUN -= 31.0
+            refresh()
+            self._finish_llm_request()
+            self.assertIn("summary 2", refresh())
+            self.assertEqual(requests[1:], [["second", "first"]])
+
+            wazuh_preview._LLM_LAST_RUN -= 31.0
+            refresh()
+            self.assertEqual(len(requests), 2)
+
+    def test_failed_llm_request_is_retried_without_new_events(self) -> None:
+        answers = iter([OSError("server restarting"), "recovered"])
+
+        def summarize(_client: object, _events: object) -> str:
+            answer = next(answers)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        with self._live_dashboard(summarize) as (alerts, refresh):
+            self._append_alert(alerts, "only")
+            refresh()
+            self._finish_llm_request()
+            self.assertIn("AI Analyst failed: server restarting", refresh())
+
+            wazuh_preview._LLM_LAST_RUN -= 31.0
+            refresh()
+            self._finish_llm_request()
+            self.assertIn("recovered", refresh())
+
+    def test_slow_llm_answer_is_still_shown_after_dashboard_timeout(self) -> None:
+        release = threading.Event()
+        timeouts: list[int] = []
+
+        def summarize(client: LLMClient, _events: object) -> str:
+            timeouts.append(client.config.timeout)
+            release.wait(5)
+            return "slow answer"
+
+        with self._live_dashboard(summarize) as (alerts, refresh):
+            self._append_alert(alerts, "only")
+            refresh()
+            wazuh_preview._LLM_THREAD_STARTED_AT -= 21.0
+            self.assertIn("AI Analyst request exceeded 20 seconds", refresh())
+
+            wazuh_preview._LLM_LAST_RUN -= 31.0
+            refresh()
+            release.set()
+            self._finish_llm_request()
+            self.assertIn("slow answer", refresh())
+            self.assertEqual(timeouts, [60])
+
+    @contextlib.contextmanager
+    def _live_dashboard(self, summarize: Callable[..., str]) -> Iterator[tuple[Path, Callable[[], str]]]:
+        env = {
+            "LLM_ENABLED": "true",
+            "LLM_ENDPOINT": "http://localhost:11434",
+            "LLM_DASHBOARD_TIMEOUT": "20",
+            "LLM_TIMEOUT": "60",
+        }
+        with (
+            TemporaryDirectory() as tmp,
+            patch.dict("os.environ", env),
+            patch("h4l.llm.LLMClient.summarize_events", summarize),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            alerts = Path(tmp) / "alerts.ndjson"
+            output = Path(tmp) / "index.html"
+
+            def refresh() -> str:
+                write_dashboard_preview([alerts], output)
+                return output.read_text(encoding="utf-8")
+
+            yield alerts, refresh
+
+    def _append_alert(self, alerts: Path, rule_name: str) -> None:
+        self._alert_count = getattr(self, "_alert_count", 0) + 1
+        alert = {
+            "timestamp": f"2026-06-23T18:{self._alert_count:02d}:00+00:00",
+            "integration": "h4l",
+            "kind": "ml_alert",
+            "rule_name": rule_name,
+        }
+        with alerts.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(alert) + "\n")
+
+    def _finish_llm_request(self) -> None:
+        wazuh_preview._LLM_THREAD.join(5)
+        self.assertFalse(wazuh_preview._LLM_THREAD.is_alive())
+
+    def test_preview_works_without_optional_dotenv(self) -> None:
+        with patch.dict("sys.modules", {"dotenv": None}):
+            html = render_dashboard_preview([], {"name": "Test Dashboard"})
+
+        self.assertIn("AI Analyst is disabled", html)
 
     def test_wazuh_preview_cli_writes_output(self) -> None:
         with TemporaryDirectory() as tmp:
