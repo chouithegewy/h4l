@@ -1,5 +1,5 @@
 [package]
-name = "honeypot-web"
+name = "h4l-web"
 version = "0.1.0"
 edition = "2021"
 
@@ -13,7 +13,7 @@ exclude = ["crates/ebpf-sensor-ebpf"]
 resolver = "2"
 
 [[bin]]
-name = "honeypot-web"
+name = "h4l-web"
 path = "src_web/main.rs"
 
 [workspace.dependencies]

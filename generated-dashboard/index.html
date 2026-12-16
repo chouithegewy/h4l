@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="refresh" content="5">
-  <title>Honeypot AI Single Pane</title>
+  <title>H4L Single Pane</title>
   <style>
     :root {
       color-scheme: light;
@@ -190,11 +190,11 @@
 </head>
 <body>
   <header>
-    <h1>Honeypot AI Single Pane</h1>
+    <h1>H4L Single Pane</h1>
     <p>Show signature/MISP findings, ML behavior alerts, and eBPF EDR telemetry in the same Wazuh alert workflow.</p>
     <div class="meta">
       <span class="pill">Data view: wazuh-alerts-*</span>
-      <span class="pill">Filter: (data.integration: &quot;honeypot-ai&quot; or integration: &quot;honeypot-ai&quot;)</span>
+      <span class="pill">Filter: (data.integration: &quot;h4l&quot; or integration: &quot;h4l&quot;)</span>
       <span class="pill">Generated: 2026-06-27T08:18:45+00:00</span>
     </div>
   </header>
@@ -210,7 +210,7 @@
       <div>
         <section class="panel"><h2>Alert Volume Over Time</h2><p class="empty">No matching events.</p></section>
         <section class="panel"><h2>Alerts By Pipeline</h2><p class="empty">No matching events.</p></section>
-        <section class="panel"><h2>Recent Honeypot AI Events</h2><p class="empty">No matching events.</p></section>
+        <section class="panel"><h2>Recent H4L Events</h2><p class="empty">No matching events.</p></section>
       </div>
       <div>
         <section class="panel"><h2>Event Filters</h2>
@@ -361,7 +361,7 @@
       <h3>${escapeHtml(eventName(event))}</h3>
       <div class="detail-pills">
         <span class="detail-pill">${escapeHtml(event.kind || "unknown kind")}</span>
-        <span class="detail-pill">${escapeHtml(event.event_source || "honeypot-ai")}</span>
+        <span class="detail-pill">${escapeHtml(event.event_source || "h4l")}</span>
         <span class="detail-pill">${escapeHtml(confidence || "unknown confidence")}</span>
       </div>
       ${renderFieldGrid(event)}
@@ -393,7 +393,7 @@
 })();
 </script>
     <footer>
-      This preview renders Wazuh-format Honeypot AI events locally. It does not prove that the target SIEM accepted saved objects or rules. Browser refresh interval: 5 seconds.
+      This preview renders Wazuh-format H4L events locally. It does not prove that the target SIEM accepted saved objects or rules. Browser refresh interval: 5 seconds.
     </footer>
   </main>
 </body>

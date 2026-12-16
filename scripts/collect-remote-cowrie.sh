@@ -77,14 +77,14 @@ rsync -az \
 
 if [[ "$format" == "both" ]]; then
   PYTHONPATH="$repo_root/src" \
-    python3 -m honeypot_ai analyze "$local_dir" --source cowrie --format json \
+    python3 -m h4l analyze "$local_dir" --source cowrie --format json \
     > "$report_base.json"
   PYTHONPATH="$repo_root/src" \
-    python3 -m honeypot_ai analyze "$local_dir" --source cowrie --format markdown \
+    python3 -m h4l analyze "$local_dir" --source cowrie --format markdown \
     > "$report_base.md"
 else
   PYTHONPATH="$repo_root/src" \
-    python3 -m honeypot_ai analyze "$local_dir" --source cowrie --format "$format" \
+    python3 -m h4l analyze "$local_dir" --source cowrie --format "$format" \
     > "$report_path"
 fi
 

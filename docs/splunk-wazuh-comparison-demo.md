@@ -16,7 +16,7 @@ Splunk Enterprise / Splunk Enterprise Security style workflow
 Open-source target:
 
 ```text
-Wazuh + Honeypot AI + Rust eBPF sensor + ML windows + MISP + analyst dashboard
+Wazuh + H4L + Rust eBPF sensor + ML windows + MISP + analyst dashboard
 ```
 
 The research question is not whether Wazuh alone is a drop-in replacement for
@@ -45,7 +45,7 @@ Use three baselines:
    available before project-specific additions.
 
 3. Enhanced open-source baseline.
-   Wazuh receives the same common data plus Honeypot AI Wazuh alerts, eBPF EDR
+   Wazuh receives the same common data plus H4L Wazuh alerts, eBPF EDR
    telemetry, MISP CDB matches, ML anomaly windows, and project dashboards.
 
 The fair comparison is:
@@ -172,7 +172,7 @@ Honeypot or instrumented Linux host
   honeypot/T-Pot logs
         |
         v
-Honeypot AI tooling
+H4L tooling
   parser
   IOC extraction
   MISP enrichment
@@ -193,7 +193,7 @@ SPLUNK_HEC_URL=https://<netbird-splunk-host>:8088
 SPLUNK_HEC_TOKEN=<secret>
 SPLUNK_INDEX=honeypot
 WAZUH_DASHBOARD_URL=https://<netbird-wazuh-host>
-WAZUH_ALERT_STREAM=/var/log/honeypot-ai/alerts.ndjson
+WAZUH_ALERT_STREAM=/var/log/h4l/alerts.ndjson
 ```
 
 The private NetBird dashboard URLs belong in `.env` or lab notes, not in public
@@ -226,10 +226,10 @@ Use this mode first. It is repeatable, safe, and presentation-friendly.
 1. Start Wazuh ingestion on the research server:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai wazuh-stream \
-  /srv/honeypot-ai/demo/source.ndjson \
-  --output /var/log/honeypot-ai/alerts.ndjson \
-  --state-file /var/lib/honeypot-ai/demo-wazuh-stream.state.json \
+PYTHONPATH=src python3 -m h4l wazuh-stream \
+  /srv/h4l/demo/source.ndjson \
+  --output /var/log/h4l/alerts.ndjson \
+  --state-file /var/lib/h4l/demo-wazuh-stream.state.json \
   --poll-seconds 1
 ```
 
@@ -241,9 +241,9 @@ when the tailed file contains eBPF records exclusively.
 
 ```xml
 <localfile>
-  <location>/var/log/honeypot-ai/alerts.ndjson</location>
+  <location>/var/log/h4l/alerts.ndjson</location>
   <log_format>json</log_format>
-  <label key="integration">honeypot-ai</label>
+  <label key="integration">h4l</label>
 </localfile>
 ```
 
@@ -257,10 +257,10 @@ monitor and, when HEC credentials are supplied, also pushes each batch to HEC:
 SPLUNK_HEC_URL="$SPLUNK_HEC_URL" \
 SPLUNK_HEC_TOKEN="$SPLUNK_HEC_TOKEN" \
 SPLUNK_INDEX="$SPLUNK_INDEX" \
-PYTHONPATH=src python3 -m honeypot_ai splunk-stream \
-  /srv/honeypot-ai/demo/source.ndjson \
-  --output /var/log/honeypot-ai/splunk-events.ndjson \
-  --state-file /var/lib/honeypot-ai/demo-splunk-stream.state.json \
+PYTHONPATH=src python3 -m h4l splunk-stream \
+  /srv/h4l/demo/source.ndjson \
+  --output /var/log/h4l/splunk-events.ndjson \
+  --state-file /var/lib/h4l/demo-splunk-stream.state.json \
   --poll-seconds 1
 ```
 
@@ -273,19 +273,19 @@ available for batch files.
 Use normal activity that should be visible but low severity:
 
 ```bash
-sed -n '1p' sample_logs/honeypot.ndjson >> /srv/honeypot-ai/demo/source.ndjson
+sed -n '1p' sample_logs/honeypot.ndjson >> /srv/h4l/demo/source.ndjson
 ```
 
 5. Append suspicious eBPF demo events.
 
 ```bash
-sed -n '1,4p' sample_logs/ebpf-events.ndjson >> /srv/honeypot-ai/demo/source.ndjson
+sed -n '1,4p' sample_logs/ebpf-events.ndjson >> /srv/h4l/demo/source.ndjson
 ```
 
 Expected result:
 
-- Wazuh sees new `honeypot-ai` alert rows.
-- The Honeypot AI Wazuh dashboard updates on its refresh interval.
+- Wazuh sees new `h4l` alert rows.
+- The H4L Wazuh dashboard updates on its refresh interval.
 - Splunk search results update once the same events are indexed.
 - The eBPF scenario shows process execution, outbound connection, file write,
   and privilege-related behavior as linked evidence.
@@ -299,19 +299,19 @@ Start the eBPF sensor stream and the Wazuh tailer against the same append-only
 file:
 
 ```bash
-sudo target/release/honeypot-ebpf capture \
+sudo target/release/h4l-ebpf capture \
   --config config/ebpf-sensor.toml \
   --probe-object crates/ebpf-sensor-ebpf/target/bpfel-unknown-none/release/ebpf-sensor-ebpf \
   --duration-seconds 300 \
-  --stream-output /srv/honeypot-ai/demo/ebpf-live-stream.ndjson
+  --stream-output /srv/h4l/demo/ebpf-live-stream.ndjson
 ```
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai wazuh-stream \
-  /srv/honeypot-ai/demo/ebpf-live-stream.ndjson \
+PYTHONPATH=src python3 -m h4l wazuh-stream \
+  /srv/h4l/demo/ebpf-live-stream.ndjson \
   --source ebpf \
-  --output /var/log/honeypot-ai/alerts.ndjson \
-  --state-file /var/lib/honeypot-ai/demo-ebpf-wazuh-stream.state.json \
+  --output /var/log/h4l/alerts.ndjson \
+  --state-file /var/lib/h4l/demo-ebpf-wazuh-stream.state.json \
   --poll-seconds 1
 ```
 
@@ -363,18 +363,18 @@ Open the Splunk dashboard over NetBird using the lab URL stored outside git.
 Useful searches:
 
 ```spl
-index=honeypot source=honeypot-ai
+index=honeypot source=h4l
 | stats count by sourcetype
 ```
 
 ```spl
-index=honeypot source=honeypot-ai
+index=honeypot source=h4l
 | table _time host sourcetype event.kind event.rule_name event.severity event.src_ip event.dest_ip event.event_type event.comm event.binary event.container_id
 | sort - _time
 ```
 
 ```spl
-index=honeypot source=honeypot-ai (event.severity=high OR event.ml_score>0.8 OR event.misp_match=true)
+index=honeypot source=h4l (event.severity=high OR event.ml_score>0.8 OR event.misp_match=true)
 | table _time host event.rule_name event.severity event.indicator event.src_ip event.dest_ip event.comm event.binary
 | sort - _time
 ```
@@ -388,25 +388,25 @@ Presentation points:
 
 ## Wazuh Presentation Checks
 
-Open Wazuh Dashboard over NetBird and import/open the `Honeypot AI Single Pane`
-dashboard from `deploy/wazuh/dashboard/honeypot-ai-overview.ndjson`.
+Open Wazuh Dashboard over NetBird and import/open the `H4L Single Pane`
+dashboard from `deploy/wazuh/dashboard/h4l-overview.ndjson`.
 
 Useful Wazuh/OpenSearch filters:
 
 ```text
-data.integration: "honeypot-ai" or integration: "honeypot-ai"
+data.integration: "h4l" or integration: "h4l"
 ```
 
 ```text
-(data.integration: "honeypot-ai" or integration: "honeypot-ai") and data.kind: "ebpf_event"
+(data.integration: "h4l" or integration: "h4l") and data.kind: "ebpf_event"
 ```
 
 ```text
-(rule.groups: "honeypot_ai_misp" or data.rule_name: honeypot_ai_misp*)
+(rule.groups: "h4l_misp" or data.rule_name: h4l_misp*)
 ```
 
 ```text
-(data.kind: "ml_alert" or data.rule_name: honeypot_ai_ml*)
+(data.kind: "ml_alert" or data.rule_name: h4l_ml*)
 ```
 
 Presentation points:
@@ -489,12 +489,12 @@ detection_rate = detected_malicious_scenarios / total_malicious_scenarios
 ## Demo Readiness Checklist
 
 - Splunk web is reachable over NetBird.
-- Splunk HEC or file monitor is enabled for Honeypot AI events.
+- Splunk HEC or file monitor is enabled for H4L events.
 - Wazuh Dashboard is reachable over NetBird.
-- Wazuh agent is collecting `/var/log/honeypot-ai/alerts.ndjson`.
-- Wazuh manager rules from `deploy/wazuh/rules/honeypot-ai-rules.xml` are
+- Wazuh agent is collecting `/var/log/h4l/alerts.ndjson`.
+- Wazuh manager rules from `deploy/wazuh/rules/h4l-rules.xml` are
   loaded.
-- Honeypot AI Wazuh dashboard is imported.
+- H4L Wazuh dashboard is imported.
 - MISP API credentials are present only in `.env` or server secret storage.
 - MISP CDB lists have been generated and copied to the Wazuh manager.
 - `wazuh-stream` is running and appending alerts.

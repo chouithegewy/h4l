@@ -11,7 +11,7 @@ path = "data/models/current/model.joblib"
 threshold = 0.5
 
 [storage]
-duckdb_path = "data/honeypot-web.duckdb"
+duckdb_path = "data/h4l-web.duckdb"
 alerts_path = "data/ml/live-alerts.json"
 
 [privacy]

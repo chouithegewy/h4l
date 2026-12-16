@@ -1,4 +1,4 @@
-# Honeypot AI Container Demo
+# H4L Container Demo
 
 This demo starts a small lab with a SIEM enrichment loop, ML scoring loop,
 dashboard renderer, Cowrie SSH honeypot, reverse proxy, and an attacker

@@ -1,10 +1,10 @@
-name: honeypot-ai-podman-demo
+name: h4l-podman-demo
 
 x-demo-image: &demo-image
   build:
     context: ../..
     dockerfile: deploy/container-demo/Containerfile
-  image: localhost/honeypot-ai-container-demo:local
+  image: localhost/h4l-container-demo:local
 
 x-demo-env: &demo-env
   PYTHONPATH: /app/src
@@ -13,7 +13,7 @@ x-demo-env: &demo-env
   ML_ALERT_LOG: /data/alerts/ml-alerts.ndjson
   DASHBOARD_OUTPUT: /dashboard/index.html
   DASHBOARD_EVENT_PATHS: /data/alerts/wazuh-alerts.ndjson:/data/alerts/ml-alerts.ndjson
-  DASHBOARD_SPEC: /app/deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json
+  DASHBOARD_SPEC: /app/deploy/wazuh/dashboard/h4l-dashboard-spec.json
   DASHBOARD_REFRESH_SECONDS: "5"
   PROTECTED_CIDR: 10.70.0.0/24
   LLM_ENDPOINT: ${DEMO_LLM_ENDPOINT:-http://llm-bridge:8080}

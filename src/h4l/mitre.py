@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 
-from honeypot_ai.models import Event
+from h4l.models import Event
 
 
 TECHNIQUES = {

@@ -13,15 +13,15 @@ mkdir -p "$out_dir"
 
 export PYTHONPATH="${PYTHONPATH:-$repo_root/src}"
 
-python3 -m honeypot_ai analyze --format wazuh sample_logs/honeypot.ndjson >> "$alerts_file"
-python3 -m honeypot_ai analyze --source ebpf --format wazuh sample_logs/ebpf-events.ndjson >> "$alerts_file"
+python3 -m h4l analyze --format wazuh sample_logs/honeypot.ndjson >> "$alerts_file"
+python3 -m h4l analyze --source ebpf --format wazuh sample_logs/ebpf-events.ndjson >> "$alerts_file"
 
 cat >> "$alerts_file" <<'JSON'
-{"schema_version":1,"timestamp":"2026-06-23T18:34:00+00:00","integration":"honeypot-ai","kind":"finding","rule_name":"honeypot_ai_misp_ip_match","severity":"high","src_ip":"8.8.8.8","indicator":"8.8.8.8","description":"local preview MISP CDB match"}
-{"schema_version":1,"timestamp":"2026-06-23T18:35:00+00:00","integration":"honeypot-ai","kind":"ml_alert","rule_name":"honeypot_ai_ml_alert_high","severity":"high","endpoint":"10.0.5.20","process_name":"sh","ml_score":0.91,"reasons":"sh spawned curl; outbound connection from service account"}
+{"schema_version":1,"timestamp":"2026-06-23T18:34:00+00:00","integration":"h4l","kind":"finding","rule_name":"h4l_misp_ip_match","severity":"high","src_ip":"8.8.8.8","indicator":"8.8.8.8","description":"local preview MISP CDB match"}
+{"schema_version":1,"timestamp":"2026-06-23T18:35:00+00:00","integration":"h4l","kind":"ml_alert","rule_name":"h4l_ml_alert_high","severity":"high","endpoint":"10.0.5.20","process_name":"sh","ml_score":0.91,"reasons":"sh spawned curl; outbound connection from service account"}
 JSON
 
-python3 -m honeypot_ai wazuh-preview "$alerts_file" --output "$preview_file"
+python3 -m h4l wazuh-preview "$alerts_file" --output "$preview_file"
 
 printf 'Local Wazuh preview data: %s\n' "$alerts_file"
 printf 'Local Wazuh preview page: %s\n' "$preview_file"

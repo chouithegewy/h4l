@@ -13,13 +13,13 @@ if [[ -z "${sensor_user}" || "${sensor_user}" == "root" ]]; then
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-unit_src="${repo_root}/deploy/ebpf/systemd/honeypot-ebpf@.service"
-unit_dst="/etc/systemd/system/honeypot-ebpf@.service"
+unit_src="${repo_root}/deploy/ebpf/systemd/h4l-ebpf@.service"
+unit_dst="/etc/systemd/system/h4l-ebpf@.service"
 install_root="/home/${sensor_user}/nsf_research_ebpf"
-unit_name="honeypot-ebpf@${sensor_user}.service"
+unit_name="h4l-ebpf@${sensor_user}.service"
 
-if [[ ! -x "${install_root}/bin/honeypot-ebpf" ]]; then
-  echo "Missing executable: ${install_root}/bin/honeypot-ebpf" >&2
+if [[ ! -x "${install_root}/bin/h4l-ebpf" ]]; then
+  echo "Missing executable: ${install_root}/bin/h4l-ebpf" >&2
   exit 2
 fi
 if [[ ! -f "${install_root}/bpf/ebpf-sensor-ebpf" ]]; then
@@ -35,7 +35,7 @@ install -m 0644 "${unit_src}" "${unit_dst}"
 mkdir -p "${install_root}/output"
 
 # Avoid duplicate captures when replacing a manually started sensor.
-pkill -f "honeypot-ebpf capture" 2>/dev/null || true
+pkill -f "h4l-ebpf capture" 2>/dev/null || true
 
 systemctl daemon-reload
 systemctl enable --now "${unit_name}"

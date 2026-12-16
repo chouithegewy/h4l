@@ -5,12 +5,12 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Iterable
 
-from honeypot_ai.correlation import correlate_actors
-from honeypot_ai.detectors import score_sessions
-from honeypot_ai.features import aggregate_sessions
-from honeypot_ai.ioc import extract_iocs
-from honeypot_ai.mitre import describe
-from honeypot_ai.models import ActorProfile, Event, IOC, RiskFinding, SessionFeatures
+from h4l.correlation import correlate_actors
+from h4l.detectors import score_sessions
+from h4l.features import aggregate_sessions
+from h4l.ioc import extract_iocs
+from h4l.mitre import describe
+from h4l.models import ActorProfile, Event, IOC, RiskFinding, SessionFeatures
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OBJECT="$ROOT/crates/ebpf-sensor-ebpf/target/bpfel-unknown-none/release/ebpf-sensor-ebpf"
-LOADER="$ROOT/target/release/honeypot-ebpf"
+LOADER="$ROOT/target/release/h4l-ebpf"
 
 cargo +nightly build \
   -Z build-std=core \

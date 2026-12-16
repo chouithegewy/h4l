@@ -476,7 +476,7 @@ pub fn normalize_kernel_event(event: KernelEvent, config: &Config) -> Option<Ebp
             access_type: event.access_type.clone(),
             severity_hint,
             raw: json!({
-                "sensor": "honeypot-ebpf",
+                "sensor": "h4l-ebpf",
                 "source": "kernel_event",
                 "kind": event.kind.event_type(),
             }),
@@ -593,7 +593,7 @@ pub fn enrich_process_context_from_procfs(mut event: EbpfEvent, proc_root: &Path
 fn usage<W: Write>(stdout: &mut W) -> Result<()> {
     writeln!(
         stdout,
-        "Usage:\n  honeypot-ebpf check [--config PATH]\n  honeypot-ebpf capture [--config PATH] --dry-run\n  honeypot-ebpf capture [--config PATH] --probe-object PATH [--duration-seconds N] [--output PATH] [--stream-output PATH] [--db PATH]\n  honeypot-ebpf import PATH [--db PATH]\n  honeypot-ebpf run --input PATH [--config PATH] [--output PATH] [--db PATH]\n\nThe MVP userspace tool validates host eBPF readiness, plans live probes, imports normalized eBPF NDJSON, and replays NDJSON through the same redaction/storage path. Use --stream-output PATH to append and flush each live event as it arrives for SIEM tailers."
+        "Usage:\n  h4l-ebpf check [--config PATH]\n  h4l-ebpf capture [--config PATH] --dry-run\n  h4l-ebpf capture [--config PATH] --probe-object PATH [--duration-seconds N] [--output PATH] [--stream-output PATH] [--db PATH]\n  h4l-ebpf import PATH [--db PATH]\n  h4l-ebpf run --input PATH [--config PATH] [--output PATH] [--db PATH]\n\nThe MVP userspace tool validates host eBPF readiness, plans live probes, imports normalized eBPF NDJSON, and replays NDJSON through the same redaction/storage path. Use --stream-output PATH to append and flush each live event as it arrives for SIEM tailers."
     )
     .map_err(|err| err.to_string())
 }

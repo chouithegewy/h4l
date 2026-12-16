@@ -74,16 +74,16 @@ run_tuning_objectives() {
   local name="$1"
   local dataset="$2"
 
-  "$pixi" run python -m honeypot_ai tune "$dataset" \
+  "$pixi" run python -m h4l tune "$dataset" \
     --format json \
     --threshold-objective best-f1 \
     --output "$out_dir/$name-tune.json"
-  "$pixi" run python -m honeypot_ai tune "$dataset" \
+  "$pixi" run python -m h4l tune "$dataset" \
     --format json \
     --threshold-objective target-fpr \
     --target-fpr "$target_fpr" \
     --output "$out_dir/$name-tune-target-fpr.json"
-  "$pixi" run python -m honeypot_ai tune "$dataset" \
+  "$pixi" run python -m h4l tune "$dataset" \
     --format json \
     --threshold-objective target-alerts-per-day \
     --target-alerts-per-day "$target_alerts_per_day" \
@@ -98,7 +98,7 @@ run_existing_dataset() {
   fi
   echo "Tuning existing dataset: $name"
   run_tuning_objectives "$name" "$dataset"
-  "$pixi" run python -m honeypot_ai evaluate "$dataset" \
+  "$pixi" run python -m h4l evaluate "$dataset" \
     --format json \
     --output "$out_dir/$name-evaluate.json"
 }
@@ -111,7 +111,7 @@ run_export_dir() {
   fi
   local dataset="$out_dir/$name-windows.json"
   echo "Building dataset: $name from $path"
-  "$pixi" run python -m honeypot_ai dataset \
+  "$pixi" run python -m h4l dataset \
     --source tpot \
     --protected-cidr "$protected_cidr" \
     --output "$dataset" \

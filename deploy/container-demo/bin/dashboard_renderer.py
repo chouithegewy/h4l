@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from honeypot_ai.wazuh_preview import write_dashboard_preview
+from h4l.wazuh_preview import write_dashboard_preview
 
 
 def _paths_from_env() -> list[Path]:
@@ -20,7 +20,7 @@ def _paths_from_env() -> list[Path]:
 def main() -> int:
     event_paths = _paths_from_env()
     output = Path(os.getenv("DASHBOARD_OUTPUT", "/dashboard/index.html"))
-    spec = os.getenv("DASHBOARD_SPEC", "/app/deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json")
+    spec = os.getenv("DASHBOARD_SPEC", "/app/deploy/wazuh/dashboard/h4l-dashboard-spec.json")
     refresh_seconds = int(os.getenv("DASHBOARD_REFRESH_SECONDS", "5"))
     poll_seconds = float(os.getenv("RENDER_POLL_SECONDS", "2"))
 

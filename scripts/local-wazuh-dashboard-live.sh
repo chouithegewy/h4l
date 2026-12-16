@@ -27,7 +27,7 @@ for line in ebpf[:2]:
     print(line)
 PY
 
-python3 -m honeypot_ai wazuh-stream "$source_file" \
+python3 -m h4l wazuh-stream "$source_file" \
   --output "$alerts_file" \
   --state-file "$state_file" \
   --preview-output "$preview_file" \

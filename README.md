@@ -1,4 +1,4 @@
-# Honeypot AI Research Prototype
+# Hunting for Lean Teams (H4L)
 
 This workspace now contains a small, tested prototype for turning honeypot and network-security logs into research-ready signals:
 
@@ -13,19 +13,19 @@ This workspace now contains a small, tested prototype for turning honeypot and n
 ## Quick Start
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze sample_logs/honeypot.ndjson
+PYTHONPATH=src python3 -m h4l analyze sample_logs/honeypot.ndjson
 ```
 
 JSON output:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --format json sample_logs/honeypot.ndjson
+PYTHONPATH=src python3 -m h4l analyze --format json sample_logs/honeypot.ndjson
 ```
 
 MISP-style IOC attributes:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --format misp sample_logs/honeypot.ndjson
+PYTHONPATH=src python3 -m h4l analyze --format misp sample_logs/honeypot.ndjson
 ```
 
 The MISP-style export keeps private, documentation, and reserved test indicators as `to_ids: false`; real globally routable indicators remain detection-eligible.
@@ -33,7 +33,7 @@ The MISP-style export keeps private, documentation, and reserved test indicators
 Splunk HEC-compatible events:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --format splunk sample_logs/honeypot.ndjson
+PYTHONPATH=src python3 -m h4l analyze --format splunk sample_logs/honeypot.ndjson
 ```
 
 To send directly to Splunk HTTP Event Collector:
@@ -42,7 +42,7 @@ To send directly to Splunk HTTP Event Collector:
 SPLUNK_HEC_URL=https://splunk.example:8088 \
 SPLUNK_HEC_TOKEN=TOKEN \
 SPLUNK_INDEX=honeypot \
-PYTHONPATH=src python3 -m honeypot_ai analyze --format splunk sample_logs/honeypot.ndjson
+PYTHONPATH=src python3 -m h4l analyze --format splunk sample_logs/honeypot.ndjson
 ```
 
 For continuous near-real-time ingestion (the Splunk counterpart to `wazuh-stream`),
@@ -51,21 +51,21 @@ be picked up by a Splunk file monitor, and events are also pushed to HEC when
 credentials are supplied:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai splunk-stream \
-  /srv/honeypot-ai/demo/source.ndjson \
+PYTHONPATH=src python3 -m h4l splunk-stream \
+  /srv/h4l/demo/source.ndjson \
   --output build/splunk-live/events.ndjson \
   --poll-seconds 1
 
 SPLUNK_HEC_URL=https://splunk.example:8088 \
 SPLUNK_HEC_TOKEN=TOKEN \
-PYTHONPATH=src python3 -m honeypot_ai splunk-stream \
-  /srv/honeypot-ai/demo/source.ndjson --once
+PYTHONPATH=src python3 -m h4l splunk-stream \
+  /srv/h4l/demo/source.ndjson --once
 ```
 
 Wazuh-friendly newline-delimited JSON:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --format wazuh sample_logs/honeypot.ndjson
+PYTHONPATH=src python3 -m h4l analyze --format wazuh sample_logs/honeypot.ndjson
 ```
 
 MISP API handoff and Wazuh CDB list generation are available through
@@ -115,7 +115,7 @@ clears the River baseline; use `--scorer river` or
 Use `evaluate` for temporal train/test splits before changing model behavior:
 
 ```bash
-pixi run python -m honeypot_ai evaluate data/ml/tpot-windows.json --format markdown
+pixi run python -m h4l evaluate data/ml/tpot-windows.json --format markdown
 ```
 
 Evaluation excludes placeholder timestamps before year 2000 by default and
@@ -126,8 +126,8 @@ Use `tune` or the loop script to select thresholds on a calibration slice before
 checking held-out test metrics:
 
 ```bash
-pixi run python -m honeypot_ai tune data/ml/tpot-windows.json --format markdown
-pixi run python -m honeypot_ai tune data/ml/tpot-windows.json --threshold-objective target-fpr --target-fpr 0.10 --format markdown
+pixi run python -m h4l tune data/ml/tpot-windows.json --format markdown
+pixi run python -m h4l tune data/ml/tpot-windows.json --threshold-objective target-fpr --target-fpr 0.10 --format markdown
 ML_LOOP_OUT_DIR=/tmp/ml-edr-loop scripts/ml-edr-loop.sh
 ```
 
@@ -140,10 +140,10 @@ loop script runs all three objectives for each tractable local T-Pot export.
 For real T-Pot exports, start by building an endpoint-window dataset:
 
 ```bash
-pixi run python -m honeypot_ai dataset --source tpot \
+pixi run python -m h4l dataset --source tpot \
   --protected-cidr 10.0.5.0/24 \
   --output data/ml/tpot-windows.json \
-  --db data/honeypot-web.duckdb \
+  --db data/h4l-web.duckdb \
   /path/to/tpotce/data
 ```
 
@@ -153,26 +153,26 @@ deployment being evaluated.
 Train and score against that dataset:
 
 ```bash
-pixi run python -m honeypot_ai train data/ml/tpot-windows.json \
+pixi run python -m h4l train data/ml/tpot-windows.json \
   --model-dir data/models/tpot-baseline \
-  --db data/honeypot-web.duckdb
+  --db data/h4l-web.duckdb
 
-pixi run python -m honeypot_ai score data/ml/tpot-windows.json \
+pixi run python -m h4l score data/ml/tpot-windows.json \
   --model data/models/tpot-baseline/model.joblib \
   --output data/ml/tpot-alerts.json \
-  --db data/honeypot-web.duckdb
+  --db data/h4l-web.duckdb
 ```
 
 For live or replayed network scoring, use the same model with either a pcap file
 or a Linux packet interface:
 
 ```bash
-pixi run python -m honeypot_ai live-sensor \
+pixi run python -m h4l live-sensor \
   --model data/models/tpot-baseline/model.joblib \
   --protected-cidr 10.0.5.0/24 \
   --pcap captures/sample.pcap
 
-sudo pixi run python -m honeypot_ai live-sensor \
+sudo pixi run python -m h4l live-sensor \
   --model data/models/tpot-baseline/model.joblib \
   --protected-cidr 10.0.5.0/24 \
   --interface eth0
@@ -190,10 +190,10 @@ The repository now includes the first Rust host-sensor MVP path:
 
 ```bash
 cargo build -p ebpf-sensor
-target/debug/honeypot-ebpf check --config config/ebpf-sensor.toml
-target/debug/honeypot-ebpf capture --config config/ebpf-sensor.toml --dry-run
-target/debug/honeypot-ebpf import sample_logs/ebpf-events.ndjson --db /tmp/honeypot-ebpf.duckdb
-PYTHONPATH=src python3 -m honeypot_ai dataset --source ebpf \
+target/debug/h4l-ebpf check --config config/ebpf-sensor.toml
+target/debug/h4l-ebpf capture --config config/ebpf-sensor.toml --dry-run
+target/debug/h4l-ebpf import sample_logs/ebpf-events.ndjson --db /tmp/h4l-ebpf.duckdb
+PYTHONPATH=src python3 -m h4l dataset --source ebpf \
   --protected-cidr 10.0.5.0/24 sample_logs/ebpf-events.ndjson
 ```
 
@@ -205,7 +205,7 @@ ring-buffer wire decoder, and an optional Aya userspace live loader:
 ```bash
 cargo build -p ebpf-sensor --features live-ebpf
 bash scripts/build-ebpf-sensor.sh
-sudo target/release/honeypot-ebpf capture \
+sudo target/release/h4l-ebpf capture \
   --config config/ebpf-sensor.toml \
   --probe-object crates/ebpf-sensor-ebpf/target/bpfel-unknown-none/release/ebpf-sensor-ebpf \
   --duration-seconds 60 \
@@ -279,7 +279,7 @@ TPOT_HOST=REMOTE TPOT_USER=user scripts/collect-remote-tpot.sh
 To analyze an exported T-Pot data directory directly:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --source tpot /path/to/tpotce/data
+PYTHONPATH=src python3 -m h4l analyze --source tpot /path/to/tpotce/data
 ```
 
 ## Research Direction

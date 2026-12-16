@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, TextIO
 
-from honeypot_ai.models import Event
+from h4l.models import Event
 
 
 HASH_FIELD_ALIASES = {

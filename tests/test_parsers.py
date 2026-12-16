@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from honeypot_ai.parsers import TPOT_TYPES, TPOT_TYPE_ALIASES, parse_file, parse_paths, parse_record
+from h4l.parsers import TPOT_TYPES, TPOT_TYPE_ALIASES, parse_file, parse_paths, parse_record
 
 
 ROOT = Path(__file__).resolve().parents[1]

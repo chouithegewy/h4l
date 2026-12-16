@@ -6,15 +6,15 @@ from pathlib import Path
 import time
 from typing import Iterable, Mapping
 
-from honeypot_ai.parsers import parse_ndjson
-from honeypot_ai.report import analyze_events
-from honeypot_ai.splunk import (
+from h4l.parsers import parse_ndjson
+from h4l.report import analyze_events
+from h4l.splunk import (
     report_to_splunk_hec_events,
     report_to_splunk_ndjson,
     send_to_splunk_hec,
 )
-from honeypot_ai.wazuh import report_to_wazuh_ndjson
-from honeypot_ai.wazuh_preview import DEFAULT_DASHBOARD_SPEC, write_dashboard_preview
+from h4l.wazuh import report_to_wazuh_ndjson
+from h4l.wazuh_preview import DEFAULT_DASHBOARD_SPEC, write_dashboard_preview
 
 
 @dataclass(frozen=True)
@@ -128,9 +128,9 @@ def splunk_stream_once(
     hec_url: str | None = None,
     hec_token: str | None = None,
     index: str | None = None,
-    source: str = "honeypot-ai",
+    source: str = "h4l",
     sourcetype: str = "honeypot:analysis",
-    host: str = "honeypot-ai",
+    host: str = "h4l",
     timeout_seconds: float = 10.0,
 ) -> SplunkStreamResult:
     if (hec_url is None) != (hec_token is None):
@@ -214,9 +214,9 @@ def splunk_stream_forever(
     hec_url: str | None = None,
     hec_token: str | None = None,
     index: str | None = None,
-    source: str = "honeypot-ai",
+    source: str = "h4l",
     sourcetype: str = "honeypot:analysis",
-    host: str = "honeypot-ai",
+    host: str = "h4l",
     timeout_seconds: float = 10.0,
     poll_seconds: float = 2.0,
 ) -> None:
@@ -276,8 +276,8 @@ def _validate_wazuh_lines(lines: Iterable[str]) -> str:
             raise ValueError(f"invalid Wazuh JSON on line {line_number}: {exc.msg}") from exc
         if not isinstance(payload, Mapping):
             raise ValueError(f"Wazuh line {line_number} did not contain a JSON object")
-        if payload.get("integration") != "honeypot-ai":
-            raise ValueError(f"Wazuh line {line_number} is missing integration=honeypot-ai")
+        if payload.get("integration") != "h4l":
+            raise ValueError(f"Wazuh line {line_number} is missing integration=h4l")
         payload_lines.append(json.dumps(payload, sort_keys=True))
     return "\n".join(payload_lines) + ("\n" if payload_lines else "")
 

@@ -5,8 +5,8 @@ import json
 import os
 import sys
 
-from honeypot_ai.exports import report_to_misp_attributes
-from honeypot_ai.ml import (
+from h4l.exports import report_to_misp_attributes
+from h4l.ml import (
     DEFAULT_TARGET_ALERTS_PER_DAY,
     DEFAULT_TARGET_FPR,
     SCORER_AUTO,
@@ -16,10 +16,10 @@ from honeypot_ai.ml import (
     SUPPORTED_THRESHOLD_OBJECTIVES,
     THRESHOLD_OBJECTIVE_BEST_F1,
 )
-from honeypot_ai.parsers import parse_paths
-from honeypot_ai.report import analyze_events, report_to_json, report_to_markdown
-from honeypot_ai.splunk import report_to_splunk_hec_events, report_to_splunk_ndjson, send_to_splunk_hec
-from honeypot_ai.wazuh import ml_alerts_to_wazuh_ndjson, report_to_wazuh_ndjson
+from h4l.parsers import parse_paths
+from h4l.report import analyze_events, report_to_json, report_to_markdown
+from h4l.splunk import report_to_splunk_hec_events, report_to_splunk_ndjson, send_to_splunk_hec
+from h4l.wazuh import ml_alerts_to_wazuh_ndjson, report_to_wazuh_ndjson
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -78,7 +78,7 @@ def _add_analyze_parser(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--splunk-index", default=os.getenv("SPLUNK_INDEX"), help="Splunk target index")
     parser.add_argument(
         "--splunk-source",
-        default=os.getenv("SPLUNK_SOURCE", "honeypot-ai"),
+        default=os.getenv("SPLUNK_SOURCE", "h4l"),
         help="Splunk source value",
     )
     parser.add_argument(
@@ -88,7 +88,7 @@ def _add_analyze_parser(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--splunk-host",
-        default=os.getenv("SPLUNK_HOST", "honeypot-ai"),
+        default=os.getenv("SPLUNK_HOST", "h4l"),
         help="Fallback Splunk host value",
     )
 
@@ -266,7 +266,7 @@ def _add_misp_push_parser(parser: argparse.ArgumentParser) -> None:
         default=os.getenv("MISP_API_KEY") or os.getenv("MISP_KEY"),
         help="MISP automation/API key",
     )
-    parser.add_argument("--event-info", default="Honeypot AI IOC export", help="MISP event info/title")
+    parser.add_argument("--event-info", default="H4L IOC export", help="MISP event info/title")
     parser.add_argument("--distribution", default="0", help="MISP event distribution. Defaults to 0.")
     parser.add_argument("--threat-level-id", default="2", help="MISP threat_level_id. Defaults to 2.")
     parser.add_argument("--analysis", default="0", help="MISP analysis value. Defaults to 0.")
@@ -293,8 +293,8 @@ def _add_wazuh_preview_parser(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("paths", nargs="+", help="Wazuh-format NDJSON files to preview")
     parser.add_argument(
         "--spec",
-        default="deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json",
-        help="Dashboard spec JSON. Defaults to deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json.",
+        default="deploy/wazuh/dashboard/h4l-dashboard-spec.json",
+        help="Dashboard spec JSON. Defaults to deploy/wazuh/dashboard/h4l-dashboard-spec.json.",
     )
     parser.add_argument(
         "--output",
@@ -334,7 +334,7 @@ def _add_wazuh_stream_parser(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--preview-spec",
-        default="deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json",
+        default="deploy/wazuh/dashboard/h4l-dashboard-spec.json",
         help="Dashboard spec JSON for preview rendering.",
     )
     parser.add_argument(
@@ -366,7 +366,7 @@ def _add_splunk_stream_parser(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--splunk-index", default=os.getenv("SPLUNK_INDEX"), help="Splunk target index")
     parser.add_argument(
         "--splunk-source",
-        default=os.getenv("SPLUNK_SOURCE", "honeypot-ai"),
+        default=os.getenv("SPLUNK_SOURCE", "h4l"),
         help="Splunk source value",
     )
     parser.add_argument(
@@ -376,7 +376,7 @@ def _add_splunk_stream_parser(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--splunk-host",
-        default=os.getenv("SPLUNK_HOST", "honeypot-ai"),
+        default=os.getenv("SPLUNK_HOST", "h4l"),
         help="Fallback Splunk host value",
     )
 
@@ -450,7 +450,7 @@ def _analyze(args: argparse.Namespace) -> int:
         events = parse_paths(args.paths, source_hint=args.source)
 
         # Wire LLM summary if enabled
-        from honeypot_ai.llm import LLMClient
+        from h4l.llm import LLMClient
         client = LLMClient()
         llm_summary = None
         if client.is_enabled() and events:
@@ -480,7 +480,7 @@ def _analyze(args: argparse.Namespace) -> int:
 
         report = analyze_events(events, llm_summary=llm_summary)
     except (OSError, ValueError) as exc:
-        print(f"honeypot-ai: {exc}", file=sys.stderr)
+        print(f"h4l: {exc}", file=sys.stderr)
         return 2
 
     if args.format == "json":
@@ -496,7 +496,7 @@ def _analyze(args: argparse.Namespace) -> int:
         }
         if args.splunk_hec_url or args.splunk_token:
             if not args.splunk_hec_url or not args.splunk_token:
-                print("honeypot-ai: Splunk HEC URL and token are both required", file=sys.stderr)
+                print("h4l: Splunk HEC URL and token are both required", file=sys.stderr)
                 return 2
             try:
                 sent = send_to_splunk_hec(
@@ -505,7 +505,7 @@ def _analyze(args: argparse.Namespace) -> int:
                     report_to_splunk_hec_events(report, **splunk_options),
                 )
             except RuntimeError as exc:
-                print(f"honeypot-ai: {exc}", file=sys.stderr)
+                print(f"h4l: {exc}", file=sys.stderr)
                 return 2
             print(f"Sent {sent} events to Splunk HEC", file=sys.stderr)
         else:
@@ -518,8 +518,8 @@ def _analyze(args: argparse.Namespace) -> int:
 
 
 def _dataset(args: argparse.Namespace) -> int:
-    from honeypot_ai.endpoint import build_endpoint_windows, write_windows
-    from honeypot_ai.ml_store import insert_endpoint_windows
+    from h4l.endpoint import build_endpoint_windows, write_windows
+    from h4l.ml_store import insert_endpoint_windows
 
     try:
         events = parse_paths(args.paths, source_hint=args.source)
@@ -535,15 +535,15 @@ def _dataset(args: argparse.Namespace) -> int:
             inserted = insert_endpoint_windows(args.db, windows)
             print(f"Stored {inserted} endpoint windows in {args.db}", file=sys.stderr)
     except (OSError, ValueError) as exc:
-        print(f"honeypot-ai dataset: {exc}", file=sys.stderr)
+        print(f"h4l dataset: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _train(args: argparse.Namespace) -> int:
-    from honeypot_ai.endpoint import read_windows
-    from honeypot_ai.ml import metadata_record, train_calibrated_model, train_model
-    from honeypot_ai.ml_store import insert_model_metadata
+    from h4l.endpoint import read_windows
+    from h4l.ml import metadata_record, train_calibrated_model, train_model
+    from h4l.ml_store import insert_model_metadata
 
     try:
         windows = read_windows(args.dataset)
@@ -578,15 +578,15 @@ def _train(args: argparse.Namespace) -> int:
         )
         print(f"Metadata: {result.metadata_path}")
     except (OSError, ValueError, ImportError) as exc:
-        print(f"honeypot-ai train: {exc}", file=sys.stderr)
+        print(f"h4l train: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _score(args: argparse.Namespace) -> int:
-    from honeypot_ai.endpoint import read_windows
-    from honeypot_ai.ml import load_model, score_windows, write_alerts
-    from honeypot_ai.ml_store import insert_ml_alerts
+    from h4l.endpoint import read_windows
+    from h4l.ml import load_model, score_windows, write_alerts
+    from h4l.ml_store import insert_ml_alerts
 
     try:
         windows = read_windows(args.dataset)
@@ -604,7 +604,7 @@ def _score(args: argparse.Namespace) -> int:
             inserted = insert_ml_alerts(args.db, alerts)
             print(f"Stored {inserted} ML alert(s) in {args.db}", file=sys.stderr)
     except (OSError, ValueError, ImportError) as exc:
-        print(f"honeypot-ai score: {exc}", file=sys.stderr)
+        print(f"h4l score: {exc}", file=sys.stderr)
         return 2
     return 0
 
@@ -612,8 +612,8 @@ def _score(args: argparse.Namespace) -> int:
 def _evaluate(args: argparse.Namespace) -> int:
     from pathlib import Path
 
-    from honeypot_ai.endpoint import read_windows
-    from honeypot_ai.ml import behavioral_feature_names, evaluate_temporal_split
+    from h4l.endpoint import read_windows
+    from h4l.ml import behavioral_feature_names, evaluate_temporal_split
 
     try:
         windows = read_windows(args.dataset)
@@ -635,7 +635,7 @@ def _evaluate(args: argparse.Namespace) -> int:
         else:
             print(output, end="")
     except (OSError, ValueError, ImportError) as exc:
-        print(f"honeypot-ai evaluate: {exc}", file=sys.stderr)
+        print(f"h4l evaluate: {exc}", file=sys.stderr)
         return 2
     return 0
 
@@ -643,8 +643,8 @@ def _evaluate(args: argparse.Namespace) -> int:
 def _tune(args: argparse.Namespace) -> int:
     from pathlib import Path
 
-    from honeypot_ai.endpoint import read_windows
-    from honeypot_ai.ml import behavioral_feature_names, tune_temporal_split
+    from h4l.endpoint import read_windows
+    from h4l.ml import behavioral_feature_names, tune_temporal_split
 
     try:
         windows = read_windows(args.dataset)
@@ -670,16 +670,16 @@ def _tune(args: argparse.Namespace) -> int:
         else:
             print(output, end="")
     except (OSError, ValueError, ImportError) as exc:
-        print(f"honeypot-ai tune: {exc}", file=sys.stderr)
+        print(f"h4l tune: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _live_sensor(args: argparse.Namespace) -> int:
-    from honeypot_ai.endpoint import build_endpoint_windows, build_endpoint_windows_from_packets
-    from honeypot_ai.ml import load_model, score_windows, write_alerts
-    from honeypot_ai.ml_store import insert_ml_alerts
-    from honeypot_ai.packets import iter_interface, iter_pcap
+    from h4l.endpoint import build_endpoint_windows, build_endpoint_windows_from_packets
+    from h4l.ml import load_model, score_windows, write_alerts
+    from h4l.ml_store import insert_ml_alerts
+    from h4l.packets import iter_interface, iter_pcap
 
     try:
         artifact = load_model(args.model)
@@ -707,7 +707,7 @@ def _live_sensor(args: argparse.Namespace) -> int:
             if args.limit is not None:
                 windows = windows[: args.limit]
         else:
-            print("honeypot-ai live-sensor: provide --pcap, --interface, or replay paths", file=sys.stderr)
+            print("h4l live-sensor: provide --pcap, --interface, or replay paths", file=sys.stderr)
             return 2
         alerts = score_windows(
             windows,
@@ -722,16 +722,16 @@ def _live_sensor(args: argparse.Namespace) -> int:
             inserted = insert_ml_alerts(args.db, alerts)
             print(f"Stored {inserted} live ML alert(s) in {args.db}", file=sys.stderr)
     except PermissionError as exc:
-        print(f"honeypot-ai live-sensor: packet capture requires root or CAP_NET_RAW: {exc}", file=sys.stderr)
+        print(f"h4l live-sensor: packet capture requires root or CAP_NET_RAW: {exc}", file=sys.stderr)
         return 2
     except (OSError, ValueError, ImportError) as exc:
-        print(f"honeypot-ai live-sensor: {exc}", file=sys.stderr)
+        print(f"h4l live-sensor: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _misp_push(args: argparse.Namespace) -> int:
-    from honeypot_ai.misp import build_misp_event_payload, push_misp_event
+    from h4l.misp import build_misp_event_payload, push_misp_event
 
     try:
         events = parse_paths(args.paths, source_hint=args.source)
@@ -748,21 +748,21 @@ def _misp_push(args: argparse.Namespace) -> int:
             print(json.dumps(payload, indent=2, sort_keys=True))
             return 0
         if not args.misp_url or not args.misp_key:
-            print("honeypot-ai misp-push: MISP URL and key are required unless --dry-run is used", file=sys.stderr)
+            print("h4l misp-push: MISP URL and key are required unless --dry-run is used", file=sys.stderr)
             return 2
         response = push_misp_event(args.misp_url, args.misp_key, payload)
         print(json.dumps(response, indent=2, sort_keys=True))
     except (OSError, ValueError, RuntimeError) as exc:
-        print(f"honeypot-ai misp-push: {exc}", file=sys.stderr)
+        print(f"h4l misp-push: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _misp_pull(args: argparse.Namespace) -> int:
-    from honeypot_ai.misp import pull_misp_attributes, write_wazuh_cdb_lists
+    from h4l.misp import pull_misp_attributes, write_wazuh_cdb_lists
 
     if not args.misp_url or not args.misp_key:
-        print("honeypot-ai misp-pull: MISP URL and key are required", file=sys.stderr)
+        print("h4l misp-pull: MISP URL and key are required", file=sys.stderr)
         return 2
     try:
         attributes = pull_misp_attributes(args.misp_url, args.misp_key, to_ids_only=not args.include_non_ids)
@@ -770,13 +770,13 @@ def _misp_pull(args: argparse.Namespace) -> int:
         total = sum(counts.values())
         print(f"Wrote {total} Wazuh CDB indicator(s) to {args.output_dir}: {counts}", file=sys.stderr)
     except (OSError, ValueError, RuntimeError) as exc:
-        print(f"honeypot-ai misp-pull: {exc}", file=sys.stderr)
+        print(f"h4l misp-pull: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _wazuh_preview(args: argparse.Namespace) -> int:
-    from honeypot_ai.wazuh_preview import write_dashboard_preview
+    from h4l.wazuh_preview import write_dashboard_preview
 
     try:
         summary = write_dashboard_preview(
@@ -786,7 +786,7 @@ def _wazuh_preview(args: argparse.Namespace) -> int:
             refresh_seconds=max(0, args.refresh_seconds),
         )
     except ValueError as exc:
-        print(f"honeypot-ai wazuh-preview: {exc}", file=sys.stderr)
+        print(f"h4l wazuh-preview: {exc}", file=sys.stderr)
         return 2
     print(
         "Rendered Wazuh dashboard preview to {} "
@@ -803,7 +803,7 @@ def _wazuh_preview(args: argparse.Namespace) -> int:
 
 
 def _wazuh_stream(args: argparse.Namespace) -> int:
-    from honeypot_ai.realtime import stream_forever, stream_once
+    from h4l.realtime import stream_forever, stream_once
 
     try:
         if args.once:
@@ -847,16 +847,16 @@ def _wazuh_stream(args: argparse.Namespace) -> int:
         print("Stopped Wazuh stream", file=sys.stderr)
         return 0
     except ValueError as exc:
-        print(f"honeypot-ai wazuh-stream: {exc}", file=sys.stderr)
+        print(f"h4l wazuh-stream: {exc}", file=sys.stderr)
         return 2
     return 0
 
 
 def _splunk_stream(args: argparse.Namespace) -> int:
-    from honeypot_ai.realtime import splunk_stream_forever, splunk_stream_once
+    from h4l.realtime import splunk_stream_forever, splunk_stream_once
 
     if bool(args.splunk_hec_url) != bool(args.splunk_token):
-        print("honeypot-ai splunk-stream: --splunk-hec-url and --splunk-token are both required", file=sys.stderr)
+        print("h4l splunk-stream: --splunk-hec-url and --splunk-token are both required", file=sys.stderr)
         return 2
 
     stream_kwargs = {
@@ -895,7 +895,7 @@ def _splunk_stream(args: argparse.Namespace) -> int:
         print("Stopped Splunk stream", file=sys.stderr)
         return 0
     except (ValueError, RuntimeError) as exc:
-        print(f"honeypot-ai splunk-stream: {exc}", file=sys.stderr)
+        print(f"h4l splunk-stream: {exc}", file=sys.stderr)
         return 2
     return 0
 
@@ -1115,7 +1115,7 @@ def _add_llm_summarize_parser(parser: argparse.ArgumentParser) -> None:
 def _llm_summarize(args: argparse.Namespace) -> int:
     import sys
     from pathlib import Path
-    from honeypot_ai.llm import LLMClient
+    from h4l.llm import LLMClient
 
     events = []
 
@@ -1129,9 +1129,9 @@ def _llm_summarize(args: argparse.Namespace) -> int:
                 try:
                     events.append(json.loads(stripped))
                 except json.JSONDecodeError as exc:
-                    print(f"honeypot-ai llm-summarize: error parsing JSON from stdin: {exc}", file=sys.stderr)
+                    print(f"h4l llm-summarize: error parsing JSON from stdin: {exc}", file=sys.stderr)
         else:
-            print("honeypot-ai llm-summarize: no paths provided and stdin is empty / a tty", file=sys.stderr)
+            print("h4l llm-summarize: no paths provided and stdin is empty / a tty", file=sys.stderr)
             return 2
     else:
         for path_str in args.paths:
@@ -1146,9 +1146,9 @@ def _llm_summarize(args: argparse.Namespace) -> int:
                             try:
                                 events.append(json.loads(stripped))
                             except json.JSONDecodeError as exc:
-                                print(f"honeypot-ai llm-summarize: error parsing JSON in {path_str}: {exc}", file=sys.stderr)
+                                print(f"h4l llm-summarize: error parsing JSON in {path_str}: {exc}", file=sys.stderr)
                 except OSError as exc:
-                    print(f"honeypot-ai llm-summarize: error reading {path_str}: {exc}", file=sys.stderr)
+                    print(f"h4l llm-summarize: error reading {path_str}: {exc}", file=sys.stderr)
                     return 2
             elif path.is_dir():
                 for file_path in sorted(path.rglob("*")):
@@ -1166,11 +1166,11 @@ def _llm_summarize(args: argparse.Namespace) -> int:
                         except OSError:
                             pass
             else:
-                print(f"honeypot-ai llm-summarize: path not found: {path_str}", file=sys.stderr)
+                print(f"h4l llm-summarize: path not found: {path_str}", file=sys.stderr)
                 return 2
 
     if not events:
-        print("honeypot-ai llm-summarize: no events found to summarize", file=sys.stderr)
+        print("h4l llm-summarize: no events found to summarize", file=sys.stderr)
         return 0
 
     if args.max_events and len(events) > args.max_events:
@@ -1179,7 +1179,7 @@ def _llm_summarize(args: argparse.Namespace) -> int:
     client = LLMClient()
     if not client.is_enabled():
         print(
-            "honeypot-ai llm-summarize: LLM client is disabled. "
+            "h4l llm-summarize: LLM client is disabled. "
             "Set LLM_ENABLED=true and LLM_ENDPOINT to a local/private LLM server.",
             file=sys.stderr,
         )
@@ -1192,11 +1192,11 @@ def _llm_summarize(args: argparse.Namespace) -> int:
     try:
         summary = client.summarize_events(events, **kwargs)
     except Exception as exc:
-        print(f"honeypot-ai llm-summarize: LLM summarization failed: {exc}", file=sys.stderr)
+        print(f"h4l llm-summarize: LLM summarization failed: {exc}", file=sys.stderr)
         return 2
 
     if not summary:
-        print("honeypot-ai llm-summarize: received empty summary from LLM", file=sys.stderr)
+        print("h4l llm-summarize: received empty summary from LLM", file=sys.stderr)
         return 2
 
     if args.output:
@@ -1205,7 +1205,7 @@ def _llm_summarize(args: argparse.Namespace) -> int:
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_text(summary, encoding="utf-8")
         except OSError as exc:
-            print(f"honeypot-ai llm-summarize: error writing output to {args.output}: {exc}", file=sys.stderr)
+            print(f"h4l llm-summarize: error writing output to {args.output}: {exc}", file=sys.stderr)
             return 2
     else:
         print(summary)

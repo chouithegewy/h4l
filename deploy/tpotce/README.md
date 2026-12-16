@@ -59,7 +59,7 @@ scripts/collect-remote-tpot.sh
 The analyzer can also read a local T-Pot data export directly:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --source tpot /path/to/tpotce/data
+PYTHONPATH=src python3 -m h4l analyze --source tpot /path/to/tpotce/data
 ```
 
 ## Supported Inputs

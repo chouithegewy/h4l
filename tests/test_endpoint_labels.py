@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import unittest
 
-from honeypot_ai.endpoint import build_endpoint_windows
-from honeypot_ai.parsers import parse_record
+from h4l.endpoint import build_endpoint_windows
+from h4l.parsers import parse_record
 
 
 def _ebpf_window(records):

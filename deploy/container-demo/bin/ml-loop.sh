@@ -22,19 +22,19 @@ while true; do
     tmp_dataset="${DATASET_PATH}.tmp"
     tmp_alerts="${ML_ALERT_LOG}.tmp"
 
-    if python -m honeypot_ai dataset "$RAW_LOG" \
+    if python -m h4l dataset "$RAW_LOG" \
       --protected-cidr "$PROTECTED_CIDR" \
       --window-seconds "$WINDOW_SECONDS" \
       --output "$tmp_dataset"; then
       rows="$(python -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))))' "$tmp_dataset")"
       if [[ "$rows" -gt 0 ]]; then
         mv "$tmp_dataset" "$DATASET_PATH"
-        python -m honeypot_ai train "$DATASET_PATH" \
+        python -m h4l train "$DATASET_PATH" \
           --model-dir "$MODEL_DIR" \
           --scorer river \
           --threshold-quantile 0.50 >/data/ml/train.log 2>&1 || cat /data/ml/train.log
         if [[ -f "$MODEL_DIR/model.joblib" ]]; then
-          python -m honeypot_ai score "$DATASET_PATH" \
+          python -m h4l score "$DATASET_PATH" \
             --model "$MODEL_DIR/model.joblib" \
             --threshold "$THRESHOLD" \
             --include-below-threshold \

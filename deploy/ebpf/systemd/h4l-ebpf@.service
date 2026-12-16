@@ -9,7 +9,7 @@ User=root
 WorkingDirectory=/home/%i/nsf_research_ebpf
 Environment=RUST_BACKTRACE=1
 ExecStartPre=/usr/bin/mkdir -p /home/%i/nsf_research_ebpf/output
-ExecStart=/home/%i/nsf_research_ebpf/bin/honeypot-ebpf capture \
+ExecStart=/home/%i/nsf_research_ebpf/bin/h4l-ebpf capture \
   --config config/ebpf-sensor.toml \
   --probe-object bpf/ebpf-sensor-ebpf \
   --duration-seconds 300 \

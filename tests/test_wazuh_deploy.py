@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_saved_objects() -> list[dict[str, object]]:
-    path = ROOT / "deploy" / "wazuh" / "dashboard" / "honeypot-ai-overview.ndjson"
+    path = ROOT / "deploy" / "wazuh" / "dashboard" / "h4l-overview.ndjson"
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
@@ -20,11 +20,11 @@ class WazuhDeployTests(unittest.TestCase):
         localfile = tree.getroot().find("localfile")
 
         self.assertIsNotNone(localfile)
-        self.assertEqual(localfile.findtext("location"), "/var/log/honeypot-ai/alerts.ndjson")
+        self.assertEqual(localfile.findtext("location"), "/var/log/h4l/alerts.ndjson")
         self.assertEqual(localfile.findtext("log_format"), "json")
 
     def test_wazuh_rules_have_stable_ids_and_expected_fields(self) -> None:
-        tree = ET.parse(ROOT / "deploy" / "wazuh" / "rules" / "honeypot-ai-rules.xml")
+        tree = ET.parse(ROOT / "deploy" / "wazuh" / "rules" / "h4l-rules.xml")
         rules = tree.getroot().findall("rule")
         ids = [int(rule.attrib["id"]) for rule in rules]
         fields = {(field.attrib.get("name"), field.text) for rule in rules for field in rule.findall("field")}
@@ -32,7 +32,7 @@ class WazuhDeployTests(unittest.TestCase):
 
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(110100 <= rule_id < 110200 for rule_id in ids))
-        self.assertIn(("integration", "honeypot-ai"), fields)
+        self.assertIn(("integration", "h4l"), fields)
         self.assertIn(("kind", "ml_alert"), fields)
         self.assertIn(("kind", "ebpf_event"), fields)
         self.assertTrue(any(item.get("field") == "src_ip" for item in lists))
@@ -65,13 +65,13 @@ class WazuhDeployTests(unittest.TestCase):
             if isinstance(meta, dict) and "searchSourceJSON" in meta:
                 search_source = json.loads(str(meta["searchSourceJSON"]))
                 query = search_source["query"]["query"]
-                self.assertIn("honeypot-ai", query)
+                self.assertIn("h4l", query)
                 self.assertEqual(search_source["indexRefName"], "kibanaSavedObjectMeta.searchSourceJSON.index")
 
         dashboard = next(item for item in objects if item["type"] == "dashboard")
         dashboard_attributes = dashboard["attributes"]
         self.assertIsInstance(dashboard_attributes, dict)
-        self.assertEqual(dashboard_attributes["title"], "Honeypot AI Single Pane")
+        self.assertEqual(dashboard_attributes["title"], "H4L Single Pane")
         self.assertTrue(dashboard_attributes["timeRestore"])
         self.assertEqual(dashboard_attributes["timeFrom"], "now-1h")
         self.assertEqual(dashboard_attributes["refreshInterval"], {"pause": False, "value": 5000})
@@ -81,7 +81,7 @@ class WazuhDeployTests(unittest.TestCase):
         self.assertTrue(panel_refs.issubset(dashboard_refs))
 
     def test_wazuh_dashboard_spec_covers_single_pane_sources(self) -> None:
-        path = ROOT / "deploy" / "wazuh" / "dashboard" / "honeypot-ai-dashboard-spec.json"
+        path = ROOT / "deploy" / "wazuh" / "dashboard" / "h4l-dashboard-spec.json"
         spec = json.loads(path.read_text())
         panel_ids = {panel["id"] for panel in spec["panels"]}
         all_fields = {field for panel in spec["panels"] for field in panel["fields"]}
@@ -97,7 +97,7 @@ class WazuhDeployTests(unittest.TestCase):
         self.assertIn("data.ml_score", all_fields)
         self.assertIn("rule.groups", all_fields)
         self.assertIn("data.event_type", all_fields)
-        self.assertIn("honeypot_ai_misp", all_queries)
+        self.assertIn("h4l_misp", all_queries)
         self.assertIn("ebpf_event", all_queries)
 
 

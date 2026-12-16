@@ -9,7 +9,7 @@
 
 ## 1. Goal & background
 
-The analyzer already renders an analysis report (`honeypot_ai.report.analyze_events`)
+The analyzer already renders an analysis report (`h4l.report.analyze_events`)
 into MISP, Splunk HEC, and Wazuh NDJSON via dedicated exporters. This sub-project
 adds an **OCSF** exporter so honeypot detections are consumable by any OCSF 1.8.0
 consumer (SIEMs, OCSF data lakes, Amazon Security Lake via a downstream Parquet
@@ -43,7 +43,7 @@ partitioning → downstream of A; an `ocsf-stream` tailer → optional follow-up
 
 ## 4. Module & interfaces
 
-New `src/honeypot_ai/ocsf.py`, stdlib-only, mirroring `wazuh.py` shape/naming.
+New `src/h4l/ocsf.py`, stdlib-only, mirroring `wazuh.py` shape/naming.
 
 **Public:**
 - `OCSF_VERSION = "1.8.0"`, `DETECTION_FINDING_CLASS_UID = 2004`, `FINDINGS_CATEGORY_UID = 2`
@@ -77,7 +77,7 @@ New `src/honeypot_ai/ocsf.py`, stdlib-only, mirroring `wazuh.py` shape/naming.
 | `evidences[]` | key events / command lines (start minimal) |
 | `src_endpoint` | attacker IP → `{ip, ...}` |
 | `dst_endpoint` | honeypot/protected endpoint |
-| `metadata` | `{version: OCSF_VERSION, product: {name: "honeypot-ai", vendor_name: "NSF Research", version: <honeypot-ai-research package version, 0.1.0>}}` |
+| `metadata` | `{version: OCSF_VERSION, product: {name: "h4l", vendor_name: "NSF Research", version: <h4l package version, 0.1.0>}}` |
 
 **§5.1 Severity map:** unknown→0, low→2, medium→3, high→4, critical→5. The exact
 input buckets the analyzer emits will be enumerated during implementation and a test

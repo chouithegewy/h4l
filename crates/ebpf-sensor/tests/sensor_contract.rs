@@ -94,7 +94,7 @@ fn help_documents_stream_output_for_live_capture() {
 #[test]
 fn streaming_writer_appends_complete_ndjson_records() {
     let path = std::env::temp_dir().join(format!(
-        "honeypot-ebpf-stream-writer-{}.ndjson",
+        "h4l-ebpf-stream-writer-{}.ndjson",
         std::process::id()
     ));
     let _ = std::fs::remove_file(&path);
@@ -248,11 +248,11 @@ fn capture_without_dry_run_requires_a_probe_object() {
 #[test]
 fn capture_rejects_same_batch_and_stream_output_path() {
     let probe_object = std::env::temp_dir().join(format!(
-        "honeypot-ebpf-stream-conflict-probe-{}.o",
+        "h4l-ebpf-stream-conflict-probe-{}.o",
         std::process::id()
     ));
     let output = std::env::temp_dir().join(format!(
-        "honeypot-ebpf-stream-conflict-{}.ndjson",
+        "h4l-ebpf-stream-conflict-{}.ndjson",
         std::process::id()
     ));
     std::fs::write(&probe_object, b"\x7fELF").unwrap();
@@ -286,7 +286,7 @@ fn capture_rejects_same_batch_and_stream_output_path() {
 #[test]
 fn capture_with_probe_object_explains_live_feature_boundary() {
     let probe_object = std::env::temp_dir().join(format!(
-        "honeypot-ebpf-empty-probe-{}.o",
+        "h4l-ebpf-empty-probe-{}.o",
         std::process::id()
     ));
     std::fs::write(&probe_object, b"\x7fELF").unwrap();

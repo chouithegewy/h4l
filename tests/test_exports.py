@@ -7,13 +7,13 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from honeypot_ai.exports import report_to_misp_attributes
-from honeypot_ai.misp import build_misp_event_payload, misp_attributes_to_wazuh_cdb, push_misp_event, write_wazuh_cdb_lists
-from honeypot_ai.ml import MLAlert
-from honeypot_ai.parsers import parse_file
-from honeypot_ai.report import analyze_events
-from honeypot_ai.splunk import report_to_splunk_hec_events, report_to_splunk_ndjson
-from honeypot_ai.wazuh import ml_alerts_to_wazuh_ndjson, report_to_wazuh_ndjson
+from h4l.exports import report_to_misp_attributes
+from h4l.misp import build_misp_event_payload, misp_attributes_to_wazuh_cdb, push_misp_event, write_wazuh_cdb_lists
+from h4l.ml import MLAlert
+from h4l.parsers import parse_file
+from h4l.report import analyze_events
+from h4l.splunk import report_to_splunk_hec_events, report_to_splunk_ndjson
+from h4l.wazuh import ml_alerts_to_wazuh_ndjson, report_to_wazuh_ndjson
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +63,7 @@ class ExportTests(unittest.TestCase):
         findings = [event for event in events if event["kind"] == "finding"]
 
         self.assertTrue(findings)
-        self.assertTrue(all(event["integration"] == "honeypot-ai" for event in events))
+        self.assertTrue(all(event["integration"] == "h4l" for event in events))
         self.assertTrue(all(event["schema_version"] == 1 for event in events))
         self.assertTrue(all(not isinstance(value, (dict, list)) for event in events for value in event.values()))
         self.assertIn("rule_name", findings[0])
@@ -76,7 +76,7 @@ class ExportTests(unittest.TestCase):
 
         self.assertTrue(ebpf_events)
         self.assertTrue(any(event["event_type"] == "privilege_change" for event in ebpf_events))
-        self.assertTrue(any(event["rule_name"] == "honeypot_ai_ebpf_privilege_change" for event in ebpf_events))
+        self.assertTrue(any(event["rule_name"] == "h4l_ebpf_privilege_change" for event in ebpf_events))
         self.assertTrue(any(event.get("severity_hint") == "high" for event in ebpf_events))
         self.assertTrue(any(event.get("access_type") == "write" for event in ebpf_events))
 
@@ -98,11 +98,11 @@ class ExportTests(unittest.TestCase):
 
         payload = json.loads(ml_alerts_to_wazuh_ndjson([alert]).strip())
 
-        self.assertEqual(payload["integration"], "honeypot-ai")
+        self.assertEqual(payload["integration"], "h4l")
         self.assertEqual(payload["kind"], "ml_alert")
         self.assertEqual(payload["severity"], "high")
         self.assertEqual(payload["endpoint"], "10.0.5.20")
-        self.assertEqual(payload["rule_name"], "honeypot_ai_ml_alert_high")
+        self.assertEqual(payload["rule_name"], "h4l_ml_alert_high")
         self.assertIn("eBPF shell", payload["reasons"])
 
     def test_misp_event_payload_wraps_existing_attribute_export(self) -> None:
@@ -135,7 +135,7 @@ class ExportTests(unittest.TestCase):
             captured["timeout"] = timeout
             return FakeResponse()
 
-        with patch("honeypot_ai.misp.urllib.request.urlopen", fake_urlopen):
+        with patch("h4l.misp.urllib.request.urlopen", fake_urlopen):
             response = push_misp_event(
                 "https://misp.example",
                 "secret-key",

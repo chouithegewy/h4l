@@ -4,9 +4,9 @@ from collections import defaultdict
 from statistics import median
 from typing import Iterable
 
-from honeypot_ai.features import numeric_vector
-from honeypot_ai.mitre import map_event
-from honeypot_ai.models import Event, RiskFinding, SessionFeatures
+from h4l.features import numeric_vector
+from h4l.mitre import map_event
+from h4l.models import Event, RiskFinding, SessionFeatures
 
 
 def score_sessions(events: Iterable[Event], sessions: Iterable[SessionFeatures]) -> list[RiskFinding]:

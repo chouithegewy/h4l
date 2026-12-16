@@ -9,7 +9,7 @@ import unittest
 
 from dataclasses import replace
 
-from honeypot_ai.endpoint import (
+from h4l.endpoint import (
     FEATURE_NAMES,
     EndpointWindow,
     build_endpoint_windows,
@@ -18,9 +18,9 @@ from honeypot_ai.endpoint import (
     read_windows,
     write_windows,
 )
-from honeypot_ai.models import Event
-from honeypot_ai.packets import iter_pcap, parse_ethernet_frame
-from honeypot_ai.parsers import parse_file
+from h4l.models import Event
+from h4l.packets import iter_pcap, parse_ethernet_frame
+from h4l.parsers import parse_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ class EndpointMLTests(unittest.TestCase):
     def test_feature_set_counts_are_pinned(self) -> None:
         # Pin the feature-set sizes so adding a feature forces an explicit update
         # instead of silently changing the leakage-free experiment and the docs.
-        from honeypot_ai.ml import LABEL_DEFINING_FEATURES, behavioral_feature_names
+        from h4l.ml import LABEL_DEFINING_FEATURES, behavioral_feature_names
 
         self.assertEqual(len(FEATURE_NAMES), 33)
         self.assertEqual(len(LABEL_DEFINING_FEATURES), 9)
@@ -127,7 +127,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_train_and_score_model(self) -> None:
-        from honeypot_ai.ml import SCORER_ISOLATION_LOG1P, SCORER_RIVER, load_model, metadata_record, score_windows, train_model
+        from h4l.ml import SCORER_ISOLATION_LOG1P, SCORER_RIVER, load_model, metadata_record, score_windows, train_model
 
         events = parse_file(ROOT / "sample_logs" / "honeypot.ndjson")
         windows = build_endpoint_windows(events, protected_cidrs=["10.0.5.0/24"])
@@ -149,7 +149,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_force_isolation_scorer(self) -> None:
-        from honeypot_ai.ml import SCORER_ISOLATION_LOG1P, load_model, score_windows, train_model
+        from h4l.ml import SCORER_ISOLATION_LOG1P, load_model, score_windows, train_model
 
         events = parse_file(ROOT / "sample_logs" / "honeypot.ndjson")
         windows = build_endpoint_windows(events, protected_cidrs=["10.0.5.0/24"])
@@ -164,7 +164,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_train_calibrated_model_uses_calibration_threshold(self) -> None:
-        from honeypot_ai.ml import (
+        from h4l.ml import (
             THRESHOLD_OBJECTIVE_BEST_F1,
             load_model,
             metadata_record,
@@ -193,7 +193,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_evaluate_ignores_excluded_features(self) -> None:
-        from honeypot_ai.ml import SCORER_RIVER, behavioral_feature_names, evaluate_temporal_split
+        from h4l.ml import SCORER_RIVER, behavioral_feature_names, evaluate_temporal_split
 
         feature_names = behavioral_feature_names()
         self.assertNotIn("suricata_alerts", feature_names)
@@ -218,7 +218,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_temporal_evaluation_metrics(self) -> None:
-        from honeypot_ai.ml import (
+        from h4l.ml import (
             SCORER_ISOLATION_LOG1P,
             SCORER_ISOLATION_RAW,
             SCORER_RIVER,
@@ -249,7 +249,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_temporal_tuning_metrics(self) -> None:
-        from honeypot_ai.ml import (
+        from h4l.ml import (
             SCORER_ISOLATION_LOG1P,
             SCORER_ISOLATION_RAW,
             SCORER_RIVER,
@@ -280,7 +280,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_temporal_tuning_target_fpr_objective(self) -> None:
-        from honeypot_ai.ml import (
+        from h4l.ml import (
             SCORER_ISOLATION_LOG1P,
             SCORER_ISOLATION_RAW,
             SCORER_RIVER,
@@ -306,7 +306,7 @@ class EndpointMLTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_ML_DEPS, "ML dependencies are not installed")
     def test_tune_ignores_excluded_features(self) -> None:
-        from honeypot_ai.ml import SCORER_RIVER, behavioral_feature_names, tune_temporal_split
+        from h4l.ml import SCORER_RIVER, behavioral_feature_names, tune_temporal_split
 
         feature_names = behavioral_feature_names()
         base = _synthetic_temporal_windows()
@@ -335,8 +335,8 @@ class EndpointMLTests(unittest.TestCase):
     def test_duckdb_ml_store(self) -> None:
         import duckdb
 
-        from honeypot_ai.ml import load_model, metadata_record, score_windows, train_model
-        from honeypot_ai.ml_store import insert_endpoint_windows, insert_ml_alerts, insert_model_metadata
+        from h4l.ml import load_model, metadata_record, score_windows, train_model
+        from h4l.ml_store import insert_endpoint_windows, insert_ml_alerts, insert_model_metadata
 
         events = parse_file(ROOT / "sample_logs" / "honeypot.ndjson")
         windows = build_endpoint_windows(events, protected_cidrs=["10.0.5.0/24"])

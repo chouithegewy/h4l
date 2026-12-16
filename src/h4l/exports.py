@@ -4,9 +4,9 @@ import json
 from collections import OrderedDict
 from urllib.parse import urlparse
 
-from honeypot_ai.correlation import ip_scope
-from honeypot_ai.models import IOC
-from honeypot_ai.report import AnalysisReport
+from h4l.correlation import ip_scope
+from h4l.models import IOC
+from h4l.report import AnalysisReport
 
 
 MISP_TYPES = {

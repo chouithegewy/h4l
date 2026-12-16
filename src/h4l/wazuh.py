@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable, Mapping
 
-from honeypot_ai.ml import MLAlert, alert_to_record
-from honeypot_ai.report import AnalysisReport, report_to_dict
+from h4l.ml import MLAlert, alert_to_record
+from h4l.report import AnalysisReport, report_to_dict
 
 
 COLLECTION_KINDS = {
@@ -45,7 +45,7 @@ def _wazuh_event(kind: str, row: Mapping[str, Any]) -> dict[str, object]:
     effective_kind = _effective_kind(kind, row)
     event: dict[str, object] = {
         "schema_version": 1,
-        "integration": "honeypot-ai",
+        "integration": "h4l",
         "kind": effective_kind,
         "rule_name": _rule_name(effective_kind, row),
     }
@@ -67,11 +67,11 @@ def _events_to_ndjson(events: Iterable[Mapping[str, object]]) -> str:
 def _rule_name(kind: str, row: Mapping[str, Any]) -> str:
     if kind in {"finding", "ml_alert"}:
         severity = str(row.get("severity") or "unknown").lower()
-        return f"honeypot_ai_{kind}_{severity}"
+        return f"h4l_{kind}_{severity}"
     if kind == "ebpf_event":
         event_type = str(row.get("event_type") or "event").lower().removeprefix("ebpf.")
-        return f"honeypot_ai_ebpf_{event_type}"
-    return f"honeypot_ai_{kind}"
+        return f"h4l_ebpf_{event_type}"
+    return f"h4l_{kind}"
 
 
 def _effective_kind(kind: str, row: Mapping[str, Any]) -> str:

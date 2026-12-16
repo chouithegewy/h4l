@@ -4,19 +4,19 @@ Last updated: 2026-06-21
 
 ## Wazuh Export
 
-Honeypot AI can emit Wazuh-friendly newline-delimited JSON from analysis reports:
+H4L can emit Wazuh-friendly newline-delimited JSON from analysis reports:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai analyze --format wazuh \
-  sample_logs/honeypot.ndjson >> /var/log/honeypot-ai/alerts.ndjson
+PYTHONPATH=src python3 -m h4l analyze --format wazuh \
+  sample_logs/honeypot.ndjson >> /var/log/h4l/alerts.ndjson
 ```
 
 ML/EDR alerts can use the same format:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai score data/ml/tpot-windows.json \
+PYTHONPATH=src python3 -m h4l score data/ml/tpot-windows.json \
   --model data/models/tpot-baseline/model.joblib \
-  --format wazuh >> /var/log/honeypot-ai/alerts.ndjson
+  --format wazuh >> /var/log/h4l/alerts.ndjson
 ```
 
 Each line is flat JSON with stable top-level fields:
@@ -31,7 +31,7 @@ Each line is flat JSON with stable top-level fields:
 
 The Wazuh agent can collect that file with the sample config in
 `deploy/wazuh/ossec-localfile.xml`. The sample manager rules live in
-`deploy/wazuh/rules/honeypot-ai-rules.xml`.
+`deploy/wazuh/rules/h4l-rules.xml`.
 
 ## Real-Time Ingestion
 
@@ -39,37 +39,37 @@ The real-time layer is a file tailer that keeps a Wazuh alert stream updated as
 new source events arrive:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai wazuh-stream \
+PYTHONPATH=src python3 -m h4l wazuh-stream \
   /path/to/tpot/source.ndjson \
   --source tpot \
-  --output /var/log/honeypot-ai/alerts.ndjson \
-  --state-file /var/lib/honeypot-ai/wazuh-stream.state.json \
+  --output /var/log/h4l/alerts.ndjson \
+  --state-file /var/lib/h4l/wazuh-stream.state.json \
   --poll-seconds 2
 ```
 
 `wazuh-stream` tracks byte offsets, ignores partial trailing lines until they
 are complete, converts newly appended raw events to Wazuh-format alert NDJSON,
 and appends those alerts to the file watched by Wazuh. If the upstream process
-already emits Honeypot AI Wazuh-format alerts, use `--input-format wazuh` to
+already emits H4L Wazuh-format alerts, use `--input-format wazuh` to
 validate and pass them through without re-analysis.
 
 For production, install the sample service template at
-`deploy/wazuh/systemd/honeypot-ai-wazuh-stream.service` after adjusting paths
+`deploy/wazuh/systemd/h4l-wazuh-stream.service` after adjusting paths
 and the runtime user.
 
 ## Single Dashboard
 
 Wazuh already provides its own dashboard through Wazuh Dashboard / OpenSearch
 Dashboards. For this project, the simplest single-pane path is to make Wazuh
-the common alert index and add Honeypot AI panels there.
+the common alert index and add H4L panels there.
 
 The starter import bundle is:
 
 ```text
-deploy/wazuh/dashboard/honeypot-ai-overview.ndjson
+deploy/wazuh/dashboard/h4l-overview.ndjson
 ```
 
-It filters the Wazuh alerts index to Honeypot AI events, defaults to the last
+It filters the Wazuh alerts index to H4L events, defaults to the last
 hour with a 5-second refresh interval, and shows:
 
 - high confidence alerts
@@ -82,7 +82,7 @@ hour with a 5-second refresh interval, and shows:
 The dashboard uses the Wazuh-decoded JSON fields under `data.*`, with a
 top-level fallback for deployments that index custom JSON fields without the
 `data.` prefix. The readable dashboard contract lives at
-`deploy/wazuh/dashboard/honeypot-ai-dashboard-spec.json`.
+`deploy/wazuh/dashboard/h4l-dashboard-spec.json`.
 
 Local pre-deployment preview:
 
@@ -110,10 +110,10 @@ Then open `http://127.0.0.1:8092/`. In another terminal, append JSON lines to
 Push extracted IOCs into a new MISP event:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai misp-push \
+PYTHONPATH=src python3 -m h4l misp-push \
   --misp-url "$MISP_URL" \
   --misp-key "$MISP_API_KEY" \
-  --event-info "Honeypot AI IOC export" \
+  --event-info "H4L IOC export" \
   --tag source:honeypot \
   sample_logs/honeypot.ndjson
 ```
@@ -121,8 +121,8 @@ PYTHONPATH=src python3 -m honeypot_ai misp-push \
 Use `--dry-run` to inspect the event payload without sending it:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai misp-push --dry-run \
-  --event-info "Honeypot AI IOC export" \
+PYTHONPATH=src python3 -m h4l misp-push --dry-run \
+  --event-info "H4L IOC export" \
   sample_logs/honeypot.ndjson
 ```
 
@@ -135,7 +135,7 @@ routable indicators and hashes remain eligible for detection.
 Pull MISP attributes into Wazuh CDB list files:
 
 ```bash
-PYTHONPATH=src python3 -m honeypot_ai misp-pull \
+PYTHONPATH=src python3 -m h4l misp-pull \
   --misp-url "$MISP_URL" \
   --misp-key "$MISP_API_KEY" \
   --output-dir deploy/wazuh/cdb-lists/generated
@@ -159,20 +159,20 @@ the custom rules, then reload Wazuh and validate with `wazuh-logtest`.
 
 ```text
 honeypot logs / eBPF / ML windows
-  -> Honeypot AI analysis or scoring
-  -> honeypot_ai wazuh-stream for appended source events
-  -> /var/log/honeypot-ai/alerts.ndjson
+  -> H4L analysis or scoring
+  -> h4l wazuh-stream for appended source events
+  -> /var/log/h4l/alerts.ndjson
   -> Wazuh agent JSON localfile collector
   -> Wazuh manager custom rules
   -> Wazuh alerts index
-  -> Wazuh Dashboard Honeypot AI Single Pane
+  -> Wazuh Dashboard H4L Single Pane
 
 MISP indicators
-  -> honeypot_ai misp-pull
+  -> h4l misp-pull
   -> Wazuh CDB lists
-  -> Wazuh custom rules match decoded Honeypot AI fields
+  -> Wazuh custom rules match decoded H4L fields
 
-Honeypot AI extracted IOCs
-  -> honeypot_ai misp-push
+H4L extracted IOCs
+  -> h4l misp-push
   -> MISP event attributes
 ```

@@ -114,7 +114,7 @@ async fn main() -> std::io::Result<()> {
         live_llm_running: Arc::new(AtomicBool::new(false)),
     });
 
-    println!("honeypot-web listening on http://{}", config.bind);
+    println!("h4l-web listening on http://{}", config.bind);
     HttpServer::new(move || {
         App::new()
             .app_data(state.clone())
@@ -166,7 +166,7 @@ impl Config {
             bind: env::var("HONEYPOT_WEB_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_string()),
             db_path: env::var("HONEYPOT_WEB_DB")
                 .map(PathBuf::from)
-                .unwrap_or_else(|_| PathBuf::from("data/honeypot-web.duckdb")),
+                .unwrap_or_else(|_| PathBuf::from("data/h4l-web.duckdb")),
             export_db_path: env::var("HONEYPOT_WEB_EXPORT_DB")
                 .map(PathBuf::from)
                 .unwrap_or_else(|_| PathBuf::from("data/honeypot-analysis-export.duckdb")),
@@ -1964,7 +1964,7 @@ async fn run_llm_summarize_process(_config: &Config, events: Vec<String>) -> App
     use tokio::io::AsyncWriteExt;
 
     let mut child = Command::new("python3")
-        .args(&["-m", "honeypot_ai", "llm-summarize", "-", "--max-events", "5"])
+        .args(&["-m", "h4l", "llm-summarize", "-", "--max-events", "5"])
         .env("PYTHONPATH", "src")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from honeypot_ai.llm import LLMClient, LLMConfig, LLMError
+from h4l.llm import LLMClient, LLMConfig, LLMError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,7 +148,7 @@ def _post_chat_completion(
         ],
         "temperature": 0,
         "max_tokens": max_tokens,
-        "chat_id": "honeypot-ai-live-llm-test",
+        "chat_id": "h4l-live-llm-test",
     }
     request = urllib.request.Request(
         f"{endpoint.rstrip('/')}/api/chat/completions",
@@ -218,7 +218,7 @@ class LiveLLMNetBirdTests(unittest.TestCase):
                 enabled=True,
                 timeout=timeout,
                 max_tokens=_int_setting("LIVE_LLM_MAX_TOKENS", "LLM_MAX_TOKENS", default=2048),
-                chat_id="honeypot-ai-live-llm-test",
+                chat_id="h4l-live-llm-test",
             )
         )
 
