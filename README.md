@@ -10,6 +10,40 @@ This workspace now contains a small, tested prototype for turning honeypot and n
 - Score risky sessions with transparent heuristics plus dependency-free robust anomaly scoring.
 - Generate Markdown or JSON reports for experiment notes, SIEM enrichment, or later model training.
 
+## Results
+
+Data: one month of attack traffic from a public [T-Pot](https://github.com/telekom-security/tpotce) multi-honeypot sensor on Google Cloud, converted into **68,373 per-endpoint behavior windows**.
+
+**Temporal evaluation.** Unsupervised detectors are fit on benign windows from earlier traffic and tested on later traffic (47,859 train / 20,512 test windows; test set 6,939 benign, 13,573 malicious by weak label).
+
+| Scorer | ROC-AUC | PR-AUC |
+| --- | ---: | ---: |
+| River Half-Space Trees | 0.883 | 0.932 |
+| Isolation Forest | 0.897 | 0.933 |
+| Isolation Forest (log-scaled features) | **0.901** | **0.938** |
+
+**Leakage check.** The weak labels come from rules, so the label-defining features were removed from the model input and the evaluation was rerun. Log-scaled Isolation Forest ROC-AUC moved from 0.9014 to 0.9010 (PR-AUC 0.938 to 0.936), so the signal comes from behavioral features such as byte volumes, peer fan-out and port spread, not from the labels.
+
+**Operational findings.** Ranking quality did not carry over to fixed thresholds:
+
+- A threshold set for a 10% false-positive rate on a calibration slice produced 14.3% on later held-out traffic (precision 0.92, recall 0.79).
+- Thresholds tuned for a budget of 50 alerts per day kept recall at or below 14% on every T-Pot export tested.
+
+**Host sensor.** The Rust/Aya eBPF sensor was run as a live capture on a Linux workstation (process, file and network-connect events). On the research server, readiness and replay tests passed; live attach there is pending privileged access.
+
+**Limitations.** Labels are weak, rule-derived proxies; benign honeypot traffic is not the same as normal endpoint behavior; the leakage check predates the 11 eBPF-derived features and should be rerun with them; LLM alert summaries have not yet been validated against human triage.
+
+Full commands and numbers: [docs/ml-edr-phase.md](docs/ml-edr-phase.md) and [docs/ebpf-mvp.md](docs/ebpf-mvp.md).
+
+## Team and Acknowledgments
+
+H4L was built at California State University, Los Angeles by **Nicholas Lee**, **Agustin Liscano** and **David Nunes-Childs**.
+
+- **Agustin Liscano** deployed the T-Pot honeypot on Google Cloud and collected the attack data.
+- **David Nunes-Childs** built the log normalization and SIEM pipeline, the machine-learning detection framework, the Rust eBPF host sensor, the pipeline that feeds alerts to the local LLM, and the dashboard.
+
+This work began in an NSF-funded summer research program in data science at Cal State LA. Faculty advisor: Dr. Ming Wang.
+
 ## Quick Start
 
 ```bash
