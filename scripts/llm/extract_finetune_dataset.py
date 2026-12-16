@@ -76,7 +76,7 @@ def generate_dataset(input_path: str, output_path: str, batch_size: int = 5):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Extract eBPF events into an LLM fine-tuning dataset.")
     parser.add_argument("--input", type=str, default="build/wazuh-live/alerts.ndjson", help="Path to input ndjson events file")
-    parser.add_argument("--output", type=str, default="finetune_dataset.jsonl", help="Path to output jsonl dataset")
+    parser.add_argument("--output", type=str, default="datasets/llm/finetune_dataset.jsonl", help="Path to output jsonl dataset")
     parser.add_argument("--batch-size", type=int, default=5, help="Number of events per context window")
     args = parser.parse_args()
 

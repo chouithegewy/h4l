@@ -59,8 +59,8 @@ def process_entry(entry: dict, endpoint: str, api_key: str, model: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Generate synthetic ground-truth data for fine-tuning via LLM distillation.")
-    parser.add_argument("--input", type=str, default="finetune_dataset.jsonl", help="Input JSONL with placeholders")
-    parser.add_argument("--output", type=str, default="distilled_dataset.jsonl", help="Output JSONL with synthetic truths")
+    parser.add_argument("--input", type=str, default="datasets/llm/finetune_dataset.jsonl", help="Input JSONL with placeholders")
+    parser.add_argument("--output", type=str, default="datasets/llm/distilled_dataset.jsonl", help="Output JSONL with synthetic truths")
     parser.add_argument("--samples", type=int, default=500, help="Number of samples to generate (500 is usually enough for fine-tuning)")
     parser.add_argument("--endpoint", type=str, default=DEFAULT_ENDPOINT, help="OpenAI-compatible API endpoint")
     parser.add_argument("--model", type=str, default=DEFAULT_MODEL, help="Model name to query")
